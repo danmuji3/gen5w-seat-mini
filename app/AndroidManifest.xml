@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="kr.danmuji.seatmini"
+    android:versionCode="1"
+    android:versionName="1.0.0">
+
+    <!-- targetSdk 19: 이 값이면 설치 시점에 오버레이 권한이 함께 붙습니다.
+         올리면 사용자가 설정에서 직접 허용해야 합니다. -->
+    <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="19" />
+
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 앞에 떠 있는 화면을 알아내 위치를 바꾸는 데 씁니다.
+         이 헤드유닛은 Activity.finish() 에서도 GET_TASKS 를 봅니다. -->
+    <uses-permission android:name="android.permission.GET_TASKS" />
+
+    <application
+        android:label="@string/app_name"
+        android:allowBackup="false">
+
+        <activity android:name=".MainActivity" android:exported="true"
+            android:theme="@android:style/Theme.Holo.NoActionBar"
+            android:screenOrientation="landscape"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+            </intent-filter>
+        </activity>
+
+        <service android:name=".OverlayService" android:exported="false" />
+
+        <receiver android:name=".BootReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

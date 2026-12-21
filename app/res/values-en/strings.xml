@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Seat Mini</string>
+    <string name="seat_driver">Driver</string>
+    <string name="seat_passenger">Passenger</string>
+    <string name="fn_heat">Heat</string>
+    <string name="fn_vent">Vent</string>
+    <string name="fn_wheel">Wheel heat</string>
+    <string name="fn_wheel_short">Wheel</string>
+</resources>

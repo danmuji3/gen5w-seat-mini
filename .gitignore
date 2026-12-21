@@ -1,0 +1,8 @@
+out/
+*.apk
+*.zip
+*.keystore
+*.p12
+*.key
+keys/
+.DS_Store

@@ -1,0 +1,55 @@
+{
+  "id": "gen5w-seat-mini",
+  "name": "시트 미니",
+  "version": "1.0.0",
+  "hmgapi": ">=1.0.0",
+  "authors": [
+    "danmuji"
+  ],
+  "license": "MIT",
+  "repo": "https://github.com/danmuji3/gen5w-seat-mini",
+  "description": "앞좌석 열선·통풍과 핸들 열선을 지도 위에 떠 있는 버튼으로 조작합니다. 차량 제어는 HMG-API의 심사된 명령만 씁니다.",
+  "system": {
+    "model": [
+      "CEEV",
+      "NEEV",
+      "NEEV23",
+      "NEEV23SE"
+    ],
+    "region": [
+      "KOR"
+    ]
+  },
+  "apps": [
+    {
+      "apk": "app/SeatMini.apk",
+      "package": "kr.danmuji.seatmini"
+    }
+  ],
+  "provides": {
+    "launcher": [
+      {
+        "package": "kr.danmuji.seatmini",
+        "class": ".MainActivity",
+        "title": "시트 미니"
+      }
+    ]
+  },
+  "vehicle": {
+    "read": [
+      "seat_state.driver",
+      "seat_state.passenger",
+      "seat_heat.driver",
+      "seat_heat.passenger",
+      "seat_vent.driver",
+      "seat_vent.passenger",
+      "wheel_heat",
+      "hv.ready"
+    ],
+    "commands": [
+      "seat_heat",
+      "seat_vent",
+      "wheel_heat"
+    ]
+  }
+}
