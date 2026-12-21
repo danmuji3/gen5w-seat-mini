@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Seat Mini</string>
+    <string name="app_name">Gen5W Seat Mini</string>
     <string name="seat_driver">Driver</string>
     <string name="seat_passenger">Passenger</string>
     <string name="fn_heat">Heat</string>

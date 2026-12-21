@@ -4,18 +4,15 @@ import android.app.ActivityManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.Looper;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.List;
@@ -33,12 +30,9 @@ public class OverlayService extends Service {
 
     private static final int POLL_MS   = 2500;   // 차량 상태 다시 읽기
     private static final int SCREEN_MS = 1200;   // 앞 화면 확인
-    private static final int MARGIN_DP = 12;
 
     private WindowManager wm;
     private Prefs prefs;
-    private Theme theme;
-    private SeatButton.Dim dim;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private HandlerThread workerThread;
@@ -50,7 +44,7 @@ public class OverlayService extends Service {
 
     private String screen = Prefs.S_NAV;
     private String lastPkg = "";
-    private float density = 3f;
+    private float unit = 1f;      // Units 칸 → 픽셀
 
     // ── 수명 ────────────────────────────────────────────────────────────────
 
@@ -61,7 +55,7 @@ public class OverlayService extends Service {
         super.onCreate();
         wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         prefs = new Prefs(this);
-        density = getResources().getDisplayMetrics().density;
+        unit = Units.screen(this);
         workerThread = new HandlerThread("seatmini");
         workerThread.start();
         bg = new Handler(workerThread.getLooper());
@@ -88,8 +82,6 @@ public class OverlayService extends Service {
 
     // ── 만들기 ──────────────────────────────────────────────────────────────
 
-    private int dp(float v) { return Math.round(v * density); }
-
     private void teardown() {
         if (leftPanel  != null) { try { wm.removeView(leftPanel);  } catch (Exception ignored) {} leftPanel = null; }
         if (rightPanel != null) { try { wm.removeView(rightPanel); } catch (Exception ignored) {} rightPanel = null; }
@@ -101,110 +93,33 @@ public class OverlayService extends Service {
     private void build() {
         teardown();
         if (!prefs.enabled()) return;
+        unit = Units.screen(this);
 
-        theme = isNight() ? Theme.night(prefs.theme()) : Theme.of(prefs.theme());
-        dim   = SeatButton.Dim.of(prefs.size());
-
-        boolean labels = prefs.showLabels();
-        boolean pass   = prefs.showPassenger();
-        boolean wheel  = prefs.showWheel();
-        boolean heatTop = prefs.heatFirst();
-
-        driverHeat = make(SeatButton.FN_HEAT, getString(R.string.seat_driver), getString(R.string.fn_heat), false);
-        driverVent = make(SeatButton.FN_VENT, getString(R.string.seat_driver), getString(R.string.fn_vent), false);
-        if (pass) {
-            passHeat = make(SeatButton.FN_HEAT, getString(R.string.seat_passenger), getString(R.string.fn_heat), false);
-            passVent = make(SeatButton.FN_VENT, getString(R.string.seat_passenger), getString(R.string.fn_vent), false);
+        Theme theme = Theme.current(this, prefs);
+        PanelFactory.Built b = PanelFactory.build(this, prefs, theme, unit, prefs.diagnostic());
+        driverHeat = b.driverHeat; driverVent = b.driverVent;
+        passHeat   = b.passHeat;   passVent   = b.passVent;
+        wheelBtn   = b.wheel;      diagView   = b.diag;
+        for (SeatButton s : new SeatButton[] { driverHeat, driverVent, passHeat, passVent, wheelBtn }) {
+            if (s == null) continue;
+            final SeatButton btn = s;
+            btn.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { press(btn); }
+            });
         }
-        boolean split = Prefs.L_SPLIT.equals(prefs.layout());
-        if (wheel) wheelBtn = split
-                ? make(SeatButton.FN_WHEEL, getString(R.string.fn_wheel_short), "", false)
-                : make(SeatButton.FN_WHEEL, getString(R.string.fn_wheel), "", true);
-
-        if (split) {
-            LinearLayout left = panel();
-            addOrdered(left, driverHeat, driverVent, heatTop);
-            if (wheelBtn != null) add(left, wheelBtn);
-            if (prefs.diagnostic()) add(left, diag());
-            leftPanel = left;
-            attach(left, Gravity.LEFT | Gravity.CENTER_VERTICAL, "L");
-
-            if (pass) {
-                LinearLayout right = panel();
-                addOrdered(right, passHeat, passVent, heatTop);
-                rightPanel = right;
-                attach(right, Gravity.RIGHT | Gravity.CENTER_VERTICAL, "R");
-            }
-        } else {
-            LinearLayout one = panel();
-            LinearLayout row1 = row(), row2 = row();
-            addOrdered(row1, driverHeat, driverVent, heatTop);
-            if (pass) addOrdered(row2, passHeat, passVent, heatTop);
-            add(one, row1);
-            if (pass) add(one, row2);
-            if (wheelBtn != null) add(one, wheelBtn);
-            if (prefs.diagnostic()) add(one, diag());
-            leftPanel = one;
-            attach(one, gravityOf(prefs.layout()), "U");
+        for (PanelFactory.Panel p : b.panels) {
+            if ("R".equals(p.group)) rightPanel = p.view; else leftPanel = p.view;
+            attach(p.view, p.gravity, p.group);
         }
         applyOffsets();
+        applyVisibility();
     }
 
-    private SeatButton make(final int fn, String seat, String name, boolean wide) {
-        final SeatButton b = new SeatButton(this).setup(fn, seat, name, wide);
-        b.apply(theme, dim, prefs.showLabels());
-        b.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { press(b); }
-        });
-        return b;
-    }
-
-    private DragPanel panel() {
-        DragPanel l = new DragPanel(this);
-        l.setOrientation(LinearLayout.VERTICAL);
-        l.setGravity(Gravity.CENTER_HORIZONTAL);
-        int p = dp(7);
-        l.setPadding(p, p, p, p);
-        GradientDrawable bgd = new GradientDrawable();
-        bgd.setColor(theme.panel);
-        bgd.setCornerRadius(dp(theme.radiusDp + 4));
-        if (theme.panelBorder != 0) bgd.setStroke(dp(1), theme.panelBorder);
-        l.setBackgroundDrawable(bgd);
-        return l;
-    }
-
-    private LinearLayout row() {
-        LinearLayout l = new LinearLayout(this);
-        l.setOrientation(LinearLayout.HORIZONTAL);
-        return l;
-    }
-
-    private void add(ViewGroup parent, View v) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        int g = dp(3);
-        lp.setMargins(g, g, g, g);
-        parent.addView(v, lp);
-    }
-
-    private void addOrdered(ViewGroup parent, View heat, View vent, boolean heatTop) {
-        if (heatTop) { add(parent, heat); add(parent, vent); }
-        else         { add(parent, vent); add(parent, heat); }
-    }
-
-    private TextView diag() {
-        TextView t = new TextView(this);
-        t.setTextColor(0xFF9FD9FF);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f);
-        t.setText("읽는 중…");
-        diagView = t;
-        return t;
-    }
-
-    private int gravityOf(String layout) {
-        if (Prefs.L_BR.equals(layout)) return Gravity.RIGHT | Gravity.BOTTOM;
-        if (Prefs.L_BC.equals(layout)) return Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM;
-        return Gravity.LEFT | Gravity.BOTTOM;
+    /** 지금 화면에서 보이기로 한 경우에만 띄웁니다. */
+    private void applyVisibility() {
+        int vis = prefs.showOn(screen) ? View.VISIBLE : View.GONE;
+        if (leftPanel  != null) leftPanel.setVisibility(vis);
+        if (rightPanel != null) rightPanel.setVisibility(vis);
     }
 
     // ── 창 붙이기 · 위치 ────────────────────────────────────────────────────
@@ -250,7 +165,9 @@ public class OverlayService extends Service {
                 lp.y = start[1] + (fromBottom ? -dy : dy);
                 try { wm.updateViewLayout(v, lp); } catch (Exception ignored) {}
                 if (done) {
-                    prefs.setOffset(screen, group, lp.x - dp(MARGIN_DP), lp.y - dp(MARGIN_DP));
+                    prefs.setOffset(screen, group,
+                            Math.round(lp.x / unit) - PanelFactory.MARGIN,
+                            Math.round(lp.y / unit) - PanelFactory.MARGIN);
                     start[0] = Integer.MIN_VALUE;
                 }
             }
@@ -269,8 +186,8 @@ public class OverlayService extends Service {
         String group = tag == null ? "U" : tag.toString();
         WindowManager.LayoutParams lp = (WindowManager.LayoutParams) v.getLayoutParams();
         if (lp == null) return;
-        lp.x = dp(MARGIN_DP) + prefs.offsetX(screen, group);
-        lp.y = dp(MARGIN_DP) + prefs.offsetY(screen, group);
+        lp.x = Math.round((PanelFactory.MARGIN + prefs.offsetX(screen, group)) * unit);
+        lp.y = Math.round((PanelFactory.MARGIN + prefs.offsetY(screen, group)) * unit);
         try { wm.updateViewLayout(v, lp); } catch (Exception ignored) {}
     }
 
@@ -286,11 +203,7 @@ public class OverlayService extends Service {
                     screen = kind;
                     applyOffsets();
                 }
-                if (prefs.mapOnly()) {
-                    int vis = Prefs.S_NAV.equals(kind) ? View.VISIBLE : View.GONE;
-                    if (leftPanel  != null) leftPanel.setVisibility(vis);
-                    if (rightPanel != null) rightPanel.setVisibility(vis);
-                }
+                applyVisibility();
             }
             ui.postDelayed(this, SCREEN_MS);
         }
@@ -313,10 +226,13 @@ public class OverlayService extends Service {
      */
     private String guessScreen(String pkg) {
         String p = pkg.toLowerCase();
-        if (p.contains("carplay") || p.contains("iap") || p.contains("apple")) return Prefs.S_CARPLAY;
-        if (p.contains("androidauto") || p.contains("projection") || p.contains("gearhead")
-                || p.contains("gal")) return Prefs.S_AA;
-        if (p.contains("navi") || p.contains("map") || p.contains("hmc") || p.contains("gnavi"))
+        // 아이오닉6(Gen5W): 카플레이 = com.daudio.app.dipo (HKMC_DiPO),
+        //                  안드로이드 오토 = HKMC_GPM 앱, 순정 내비 = com.mnsoft.navi
+        if (p.contains("dipo") || p.contains("carplay") || p.contains("iap") || p.contains("apple"))
+            return Prefs.S_CARPLAY;
+        if (p.contains("gpm") || p.contains("androidauto") || p.contains("projection")
+                || p.contains("gearhead")) return Prefs.S_AA;
+        if (p.contains("mnsoft") || p.contains("navi") || p.contains("map") || p.contains("hmc"))
             return Prefs.S_NAV;
         return Prefs.S_OTHER;
     }
@@ -334,7 +250,7 @@ public class OverlayService extends Service {
         if (leftPanel == null && rightPanel == null) return;
         bg.post(new Runnable() {
             public void run() {
-                final Api.Snapshot s = Api.read(prefs.showPassenger(), prefs.showWheel());
+                final Api.Snapshot s = Api.read(prefs.anyPassenger(), prefs.showWheel());
                 ui.post(new Runnable() {
                     public void run() { apply(s); }
                 });
@@ -381,14 +297,5 @@ public class OverlayService extends Service {
     /** 명령을 보낸 뒤 차가 실제로 어떻게 됐는지 조금 기다렸다 읽습니다. */
     private void afterCommand() {
         ui.postDelayed(new Runnable() { public void run() { refresh(); } }, 700);
-    }
-
-    private boolean isNight() {
-        String mode = prefs.dayNight();
-        if ("light".equals(mode)) return false;
-        if ("dark".equals(mode))  return true;
-        int ui = getResources().getConfiguration().uiMode
-                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
-        return ui != android.content.res.Configuration.UI_MODE_NIGHT_NO;
     }
 }

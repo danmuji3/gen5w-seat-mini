@@ -25,9 +25,10 @@ public class SeatButton extends View {
             this.sub = sub; this.bar = bar; this.barH = barH; this.pad = pad;
         }
         public static Dim of(int size) {
-            if (size == Prefs.SMALL)  return new Dim(80,  68,  22, 10f,   8.5f, 13, 3, 6);
-            if (size == Prefs.LARGE)  return new Dim(118, 100, 36, 13.5f, 11f,  20, 5, 8);
-            return new Dim(96, 82, 28, 11.5f, 9.5f, 16, 4, 7);
+            // 단위는 «화면 높이 720 = 720» 입니다 (Units). 작게 = climate-mini 시트 버튼과 같은 84×66.
+            if (size == Prefs.SMALL)  return new Dim(84,  66, 22, 10.5f, 8.5f, 12, 3, 5);
+            if (size == Prefs.LARGE)  return new Dim(124, 98, 34, 14f,   11f,  19, 5, 8);
+            return new Dim(100, 80, 27, 12f, 9.5f, 15, 4, 6);
         }
     }
 
@@ -37,7 +38,7 @@ public class SeatButton extends View {
 
     private Theme theme = Theme.of(Theme.DARK);
     private Dim dim = Dim.of(Prefs.MEDIUM);
-    private float density = 3f;
+    private float unit = 1f;           // 화면 높이 720 기준 한 칸 (Units)
 
     private int function = FN_HEAT;
     private int level;                 // 0~3
@@ -49,7 +50,7 @@ public class SeatButton extends View {
 
     public SeatButton(Context c) {
         super(c);
-        density = c.getResources().getDisplayMetrics().density;
+        unit = Units.screen(c);
         setClickable(true);
         // 흐림(발광)과 그라데이션이 구형 유닛에서 안전하게 나오도록 소프트웨어로 그립니다
         setLayerType(LAYER_TYPE_SOFTWARE, null);
@@ -88,12 +89,15 @@ public class SeatButton extends View {
     public boolean isOn()  { return on; }
     public int getFunction() { return function; }
 
-    private int dp(float v) { return Math.round(v * density); }
+    /** 미리보기처럼 실제 화면보다 작게 그릴 때 씁니다. */
+    public SeatButton setUnit(float u) { this.unit = u; requestLayout(); invalidate(); return this; }
+
+    private float dp(float v) { return v * unit; }
 
     @Override
     protected void onMeasure(int wSpec, int hSpec) {
-        int w = dp(wide ? dim.w * 2 + dim.pad : dim.w);
-        int h = dp(wide ? dim.h * 0.72f : dim.h);
+        int w = Math.round(dp(wide ? dim.w * 2 + dim.pad : dim.w));
+        int h = Math.round(dp(wide ? dim.h * 0.72f : dim.h));
         setMeasuredDimension(w, h);
     }
 

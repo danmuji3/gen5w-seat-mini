@@ -5,11 +5,10 @@ package kr.danmuji.seatmini;
  * 테마가 바꾸는 것은 패널 배경, 꺼짐 상태 색, 모서리, 발광 세기입니다.
  */
 public final class Theme {
-    public static final String DARK = "dark", OEM = "oem", NEON = "neon",
-                               LIGHT = "light", MINIMAL = "minimal", MONO = "mono";
+    public static final String DARK = "dark", OEM = "oem", LIGHT = "light", MINIMAL = "minimal";
 
-    public static final String[] ALL    = { DARK, OEM, NEON, LIGHT, MINIMAL, MONO };
-    public static final String[] LABELS = { "다크", "순정풍", "네온", "라이트", "미니멀", "모노" };
+    public static final String[] ALL    = { DARK, OEM, LIGHT, MINIMAL };
+    public static final String[] LABELS = { "다크", "순정풍", "라이트", "미니멀" };
 
     public final String id;
     public final int panel;        // 패널 배경
@@ -36,17 +35,11 @@ public final class Theme {
         if (OEM.equals(id))
             return new Theme(OEM, 0xE60E1419, 0x14FFFFFF, 0xFF1C2430, 0xFF37455A, 0xFF93A2B5,
                     0xFFE04637, 0xFFAE2316, 0xFF2E8FD8, 0xFF145FA8, WHITE, 6, 0f);
-        if (NEON.equals(id))
-            return new Theme(NEON, 0xD906080B, 0x12FFFFFF, 0xFF0F151C, 0xFF1F2A36, 0xFF6E7E90,
-                    0xFFFF3B22, 0xFFC8140A, 0xFF1FC8FF, 0xFF0074E0, WHITE, 12, 1.8f);
         if (LIGHT.equals(id))
             return new Theme(LIGHT, 0xDBFFFFFF, 0x14000000, 0xFFEDF1F6, 0xFFC2CEDC, 0xFF5A6878,
                     H1, H2, V1, V2, WHITE, 12, 0.6f);
         if (MINIMAL.equals(id))
             return new Theme(MINIMAL, 0x00000000, 0x00000000, 0xA60E1319, 0x1FFFFFFF, 0xFF9BAABB,
-                    H1, H2, V1, V2, WHITE, 12, 0.8f);
-        if (MONO.equals(id))
-            return new Theme(MONO, 0xCC0D1116, 0x14FFFFFF, 0xFF191D22, 0xFF333B44, 0xFF737F8C,
                     H1, H2, V1, V2, WHITE, 12, 0.8f);
         return new Theme(DARK, 0xCC11161C, 0x1FFFFFFF, 0xFF1E242C, 0xFF3C4552, 0xFF8894A3,
                 H1, H2, V1, V2, WHITE, 12, 1f);
@@ -55,6 +48,20 @@ public final class Theme {
     /** 야간 모드로 쓸 때의 테마. 라이트만 다크로 바꾸고 나머지는 그대로입니다. */
     public static Theme night(String id) {
         return of(LIGHT.equals(id) ? DARK : id);
+    }
+
+    /** 지금 써야 할 테마. 주간·야간 설정과 차 설정을 따릅니다. */
+    public static Theme current(android.content.Context c, Prefs prefs) {
+        return isNight(c, prefs) ? night(prefs.theme()) : of(prefs.theme());
+    }
+
+    public static boolean isNight(android.content.Context c, Prefs prefs) {
+        String mode = prefs.dayNight();
+        if ("light".equals(mode)) return false;
+        if ("dark".equals(mode))  return true;
+        int ui = c.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        return ui != android.content.res.Configuration.UI_MODE_NIGHT_NO;
     }
 
     public static String labelOf(String id) {

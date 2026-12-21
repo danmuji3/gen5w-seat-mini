@@ -29,11 +29,30 @@ public final class Prefs {
     public boolean enabled()           { return p.getBoolean("enabled", true); }
     public void setEnabled(boolean v)  { p.edit().putBoolean("enabled", v).apply(); }
 
-    public boolean showPassenger()          { return p.getBoolean("passenger", true); }
-    public void setShowPassenger(boolean v) { p.edit().putBoolean("passenger", v).apply(); }
+    // 버튼 하나하나 켜고 끄기. 조수석은 예전 «조수석 묶음» 설정값을 처음 값으로 이어받습니다.
+    public boolean showDriverHeat()          { return p.getBoolean("btn_dh", true); }
+    public void setShowDriverHeat(boolean v) { p.edit().putBoolean("btn_dh", v).apply(); }
+
+    public boolean showDriverVent()          { return p.getBoolean("btn_dv", true); }
+    public void setShowDriverVent(boolean v) { p.edit().putBoolean("btn_dv", v).apply(); }
+
+    public boolean showPassHeat()          { return p.getBoolean("btn_ph", p.getBoolean("passenger", true)); }
+    public void setShowPassHeat(boolean v) { p.edit().putBoolean("btn_ph", v).apply(); }
+
+    public boolean showPassVent()          { return p.getBoolean("btn_pv", p.getBoolean("passenger", true)); }
+    public void setShowPassVent(boolean v) { p.edit().putBoolean("btn_pv", v).apply(); }
+
+    /** 조수석 버튼이 하나라도 있으면 조수석 상태를 읽습니다. */
+    public boolean anyPassenger() { return showPassHeat() || showPassVent(); }
 
     public boolean showWheel()          { return p.getBoolean("wheel", true); }
     public void setShowWheel(boolean v) { p.edit().putBoolean("wheel", v).apply(); }
+
+    /** 이 화면에서 보일지. 기본은 순정 내비·카플레이·안드로이드 오토만 보이고 그 외 앱에서는 숨깁니다. */
+    public boolean showOn(String screen) {
+        return p.getBoolean("vis_" + screen, !S_OTHER.equals(screen));
+    }
+    public void setShowOn(String screen, boolean v) { p.edit().putBoolean("vis_" + screen, v).apply(); }
 
     public boolean showLabels()          { return p.getBoolean("labels", true); }
     public void setShowLabels(boolean v) { p.edit().putBoolean("labels", v).apply(); }
@@ -42,12 +61,13 @@ public final class Prefs {
     public boolean heatFirst()          { return p.getBoolean("heat_first", true); }
     public void setHeatFirst(boolean v) { p.edit().putBoolean("heat_first", v).apply(); }
 
-    /** 지도 화면에서만 보이기. 끄면 어느 화면에서나 떠 있습니다. */
-    public boolean mapOnly()          { return p.getBoolean("map_only", false); }
-    public void setMapOnly(boolean v) { p.edit().putBoolean("map_only", v).apply(); }
-
     // ── 모양 ────────────────────────────────────────────────────────────────
-    public String theme()            { return p.getString("theme", Theme.DARK); }
+    /** 없어진 테마(네온·모노)를 골라 뒀으면 다크로 봅니다. */
+    public String theme() {
+        String t = p.getString("theme", Theme.DARK);
+        for (String id : Theme.ALL) if (id.equals(t)) return t;
+        return Theme.DARK;
+    }
     public void setTheme(String v)   { p.edit().putString("theme", v).apply(); }
 
     public int size()                { return p.getInt("size", MEDIUM); }
@@ -62,6 +82,7 @@ public final class Prefs {
 
     // ── 위치 (화면별 · 묶음별) ──────────────────────────────────────────────
     // group: "L" 왼쪽 묶음 / "R" 오른쪽 묶음 / "U" 통합 한 덩어리
+    // 값은 Units 칸 (1920×720 화면에서 1칸 = 1픽셀). 붙은 가장자리에서 안쪽으로 셉니다.
     private static String key(String screen, String group, String axis) {
         return "off_" + screen + "_" + group + "_" + axis;
     }
