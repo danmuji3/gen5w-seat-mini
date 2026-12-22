@@ -70,6 +70,8 @@ public final class Api {
                 s.wheel = "1".equals(wv);
                 d.append("  wheel_heat=").append(wv == null ? "-" : wv);
             }
+            String ot = Daemon.vehicle("outside_temp");
+            d.append("  outside_temp=").append(ot == null ? "-" : ot);
             String hv = Daemon.vehicle("hv.ready");
             s.hvReady = "1".equals(hv);
             d.append("  hv.ready=").append(hv == null ? "-" : hv);

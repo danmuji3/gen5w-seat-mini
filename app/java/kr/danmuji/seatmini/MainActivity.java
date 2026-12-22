@@ -60,7 +60,7 @@ public class MainActivity extends Activity {
 
         render();
         updatePreview();
-        if (prefs.enabled()) startService(new Intent(this, OverlayService.class));
+        if (prefs.serviceNeeded()) startService(new Intent(this, OverlayService.class));
     }
 
     // ── 화면 만들기 ────────────────────────────────────────────────────────
@@ -91,8 +91,7 @@ public class MainActivity extends Activity {
             public void onCheckedChanged(CompoundButton b, boolean v) {
                 prefs.setEnabled(v);
                 updatePreview();
-                if (v) startService(new Intent(MainActivity.this, OverlayService.class));
-                else   stopService(new Intent(MainActivity.this, OverlayService.class));
+                syncService();
             }
         });
         hint("보일 화면 — 체크한 화면에서만 뜨고, 차량 메뉴 같은 그 외 앱에서는 숨습니다.");
@@ -126,6 +125,8 @@ public class MainActivity extends Activity {
         r3.addView(check2("뒤 오른쪽 열선", prefs.showRearRight(), set("rr")));
         r3.addView(check2("", false, null));
         root.addView(r3);
+
+        autoSection();
 
         section("배치");
         segment(new String[] { "좌우 분리", "통합 좌하단", "통합 우하단", "통합 하단중앙" },
@@ -392,6 +393,81 @@ public class MainActivity extends Activity {
         Intent i = new Intent(this, OverlayService.class);
         i.setAction(OverlayService.ACTION_REFRESH);
         try { startService(i); } catch (Exception ignored) {}
+    }
+
+    // ── 자동 시트 ───────────────────────────────────────────────────────────
+
+    private void autoSection() {
+        section("자동 시트 (외기 온도)");
+        check("자동 시트 켜기", prefs.autoOn(), new CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(CompoundButton b, boolean v) {
+                prefs.setAutoOn(v);
+                syncService();
+            }
+        });
+        hint("시동을 걸 때 외기 온도를 한 번 보고 켭니다. 온도가 늦게 들어오면 기다렸다가(최대 5분) 판단합니다.\n"
+           + "이미 켜진 좌석은 그대로 두고, 주행 중에는 다시 건드리지 않습니다. 위젯을 꺼도 동작합니다.");
+
+        stepper("추울 때 — 외기", " 이하", true);
+        segment(new String[] { "열선 끔", "1단", "2단", "3단" }, new String[] { "0", "1", "2", "3" },
+                String.valueOf(prefs.autoColdLevel()), new Pick() {
+                    public void on(String v) { prefs.setAutoColdLevel(Integer.parseInt(v)); }
+                });
+        check("핸들 열선도 켜기", prefs.autoColdWheel(), new CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(CompoundButton b, boolean v) { prefs.setAutoColdWheel(v); }
+        });
+
+        stepper("더울 때 — 외기", " 이상", false);
+        segment(new String[] { "통풍 끔", "1단", "2단", "3단" }, new String[] { "0", "1", "2", "3" },
+                String.valueOf(prefs.autoHotLevel()), new Pick() {
+                    public void on(String v) { prefs.setAutoHotLevel(Integer.parseInt(v)); }
+                });
+
+        check("조수석도 같이 (끄면 운전석만)", prefs.autoPassenger(), new CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(CompoundButton b, boolean v) { prefs.setAutoPassenger(v); }
+        });
+    }
+
+    /** 기준 온도 한 줄: [이름]  [−]  5°C 이하  [+]. 추운 쪽은 더운 쪽보다 항상 낮게 둡니다. */
+    private void stepper(String label, final String suffix, final boolean cold) {
+        space(6);
+        LinearLayout l = row();
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        TextView name = new TextView(this);
+        name.setText(label);
+        name.setTextColor(TXT);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        l.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f));
+
+        final TextView value = new TextView(this);
+        value.setTextColor(cold ? 0xFFFF7A6B : 0xFF5CC4FF);
+        value.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        value.setTypeface(null, android.graphics.Typeface.BOLD);
+        value.setGravity(Gravity.CENTER);
+        value.setText((cold ? prefs.autoColdC() : prefs.autoHotC()) + "°C" + suffix);
+
+        View.OnClickListener minus = new View.OnClickListener() {
+            public void onClick(View v) { stepBy(cold, -1); value.setText((cold ? prefs.autoColdC() : prefs.autoHotC()) + "°C" + suffix); }
+        };
+        View.OnClickListener plus = new View.OnClickListener() {
+            public void onClick(View v) { stepBy(cold, 1); value.setText((cold ? prefs.autoColdC() : prefs.autoHotC()) + "°C" + suffix); }
+        };
+        l.addView(btn("−", minus));
+        l.addView(value, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f));
+        l.addView(btn("+", plus));
+        root.addView(l);
+    }
+
+    private void stepBy(boolean cold, int d) {
+        if (cold) prefs.setAutoColdC(Math.max(-20, Math.min(prefs.autoHotC() - 1, prefs.autoColdC() + d)));
+        else      prefs.setAutoHotC(Math.min(40, Math.max(prefs.autoColdC() + 1, prefs.autoHotC() + d)));
+    }
+
+    /** 위젯·자동 시트 중 하나라도 켜져 있으면 서비스를 띄우고, 둘 다 꺼지면 내립니다. */
+    private void syncService() {
+        Intent i = new Intent(this, OverlayService.class);
+        if (prefs.serviceNeeded()) { startService(i); refreshOverlay(); }
+        else stopService(i);
     }
 
     // ── 미리보기 ────────────────────────────────────────────────────────────

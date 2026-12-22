@@ -141,8 +141,31 @@ public final class Prefs {
         e.apply();
     }
 
+    // ── 자동 시트 (외기 온도) ───────────────────────────────────────────────
+    // 단계: 0 끔, 1~3 단. 기본은 꺼짐 — 켜야 동작합니다.
+    public boolean autoOn()          { return p.getBoolean("auto_on", false); }
+    public void setAutoOn(boolean v) { p.edit().putBoolean("auto_on", v).apply(); }
+
+    public int autoColdC()            { return p.getInt("auto_cold_c", 5); }
+    public void setAutoColdC(int v)   { p.edit().putInt("auto_cold_c", v).apply(); }
+    public int autoColdLevel()          { return p.getInt("auto_cold_lv", 2); }
+    public void setAutoColdLevel(int v) { p.edit().putInt("auto_cold_lv", v).apply(); }
+    public boolean autoColdWheel()          { return p.getBoolean("auto_cold_wheel", true); }
+    public void setAutoColdWheel(boolean v) { p.edit().putBoolean("auto_cold_wheel", v).apply(); }
+
+    public int autoHotC()             { return p.getInt("auto_hot_c", 28); }
+    public void setAutoHotC(int v)    { p.edit().putInt("auto_hot_c", v).apply(); }
+    public int autoHotLevel()           { return p.getInt("auto_hot_lv", 2); }
+    public void setAutoHotLevel(int v)  { p.edit().putInt("auto_hot_lv", v).apply(); }
+
+    public boolean autoPassenger()          { return p.getBoolean("auto_pass", false); }
+    public void setAutoPassenger(boolean v) { p.edit().putBoolean("auto_pass", v).apply(); }
+
+    /** 위젯이나 자동 시트 중 하나라도 켜져 있으면 서비스가 떠 있어야 합니다. */
+    public boolean serviceNeeded() { return enabled() || autoOn(); }
+
     // ── 진단 ────────────────────────────────────────────────────────────────
     /** 첫 설치 뒤 차에서 확인할 때 쓰는 표시. 값이 들어오는지·화면이 뭘로 잡히는지 보여 줍니다. */
-    public boolean diagnostic()          { return p.getBoolean("diag", true); }
+    public boolean diagnostic()          { return p.getBoolean("diag", false); }
     public void setDiagnostic(boolean v) { p.edit().putBoolean("diag", v).apply(); }
 }

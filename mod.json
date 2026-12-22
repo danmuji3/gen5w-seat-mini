@@ -1,7 +1,7 @@
 {
   "id": "gen5w-seat-mini",
   "name": "Gen5W Seat Mini",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "hmgapi": ">=1.0.0",
   "authors": [
     "danmuji"
@@ -46,7 +46,8 @@
       "seat_vent.driver",
       "seat_vent.passenger",
       "wheel_heat",
-      "hv.ready"
+      "hv.ready",
+      "outside_temp"
     ],
     "commands": [
       "seat_heat",

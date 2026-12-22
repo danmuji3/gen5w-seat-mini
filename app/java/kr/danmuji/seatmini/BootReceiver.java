@@ -8,7 +8,7 @@ import android.content.Intent;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
-        if (!new Prefs(c).enabled()) return;
+        if (!new Prefs(c).serviceNeeded()) return;
         try {
             c.startService(new Intent(c, OverlayService.class));
         } catch (Exception ignored) {}

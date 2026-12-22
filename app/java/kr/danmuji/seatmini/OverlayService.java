@@ -62,6 +62,29 @@ public class OverlayService extends Service {
         build();
         ui.post(pollTask);
         ui.post(screenTask);
+        auto = new AutoSeat(prefs, new AutoSeat.Report() {
+            public void said(final String m) {
+                ui.post(new Runnable() { public void run() { toast(m); } });
+            }
+        });
+        bg.post(autoTask);
+    }
+
+    // ── 자동 시트 ───────────────────────────────────────────────────────────
+
+    private AutoSeat auto;
+
+    private final Runnable autoTask = new Runnable() {
+        public void run() {
+            try { auto.tick(); } catch (Exception ignored) {}
+            if (auto.justActed()) ui.postDelayed(new Runnable() { public void run() { refresh(); } }, 700);
+            bg.postDelayed(this, AutoSeat.TICK_MS);
+        }
+    };
+
+    private void toast(String m) {
+        try { android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_LONG).show(); }
+        catch (Exception ignored) {}
     }
 
     @Override
@@ -75,6 +98,7 @@ public class OverlayService extends Service {
     @Override
     public void onDestroy() {
         ui.removeCallbacksAndMessages(null);
+        if (bg != null) bg.removeCallbacksAndMessages(null);
         teardown();
         if (workerThread != null) workerThread.quit();
         super.onDestroy();
