@@ -32,7 +32,7 @@ public final class PanelFactory {
 
     public static final class Built {
         public final List<Panel> panels = new ArrayList<Panel>();
-        public SeatButton driverHeat, driverVent, passHeat, passVent, wheel;
+        public SeatButton driverHeat, driverVent, passHeat, passVent, wheel, rearLeft, rearRight;
         public TextView diag;
     }
 
@@ -62,6 +62,10 @@ public final class PanelFactory {
         if (prefs.showDriverVent()) b.driverVent = btn(c, theme, dim, labels, unit, SeatButton.FN_VENT, drv, vent, false);
         if (prefs.showPassHeat())   b.passHeat   = btn(c, theme, dim, labels, unit, SeatButton.FN_HEAT, pas, heat, false);
         if (prefs.showPassVent())   b.passVent   = btn(c, theme, dim, labels, unit, SeatButton.FN_VENT, pas, vent, false);
+        if (prefs.showRearLeft())  b.rearLeft  = btn(c, theme, dim, labels, unit, SeatButton.FN_HEAT,
+                c.getString(R.string.seat_rear_left), heat, false);
+        if (prefs.showRearRight()) b.rearRight = btn(c, theme, dim, labels, unit, SeatButton.FN_HEAT,
+                c.getString(R.string.seat_rear_right), heat, false);
         if (prefs.showWheel()) b.wheel = split
                 ? btn(c, theme, dim, labels, unit, SeatButton.FN_WHEEL, c.getString(R.string.fn_wheel_short), "", false)
                 : btn(c, theme, dim, labels, unit, SeatButton.FN_WHEEL, c.getString(R.string.fn_wheel), "", true);
@@ -70,14 +74,17 @@ public final class PanelFactory {
 
         if (split) {
             DragPanel left = null, right = null;
-            if (b.driverHeat != null || b.driverVent != null || b.wheel != null) {
+            // 뒷좌석은 같은 쪽 묶음 맨 아래에 붙습니다
+            if (b.driverHeat != null || b.driverVent != null || b.wheel != null || b.rearLeft != null) {
                 left = panel(c, theme, unit);
                 addOrdered(left, b.driverHeat, b.driverVent, heatTop, unit);
                 add(left, b.wheel, unit);
+                add(left, b.rearLeft, unit);
             }
-            if (b.passHeat != null || b.passVent != null) {
+            if (b.passHeat != null || b.passVent != null || b.rearRight != null) {
                 right = panel(c, theme, unit);
                 addOrdered(right, b.passHeat, b.passVent, heatTop, unit);
+                add(right, b.rearRight, unit);
             }
             if (b.diag != null) add(left != null ? left : right, b.diag, unit);
             if (left  != null) b.panels.add(new Panel(left,  gravityFor("L", layout), "L"));
@@ -92,6 +99,12 @@ public final class PanelFactory {
             if (b.passHeat != null || b.passVent != null) {
                 LinearLayout row = row(c);
                 addOrdered(row, b.passHeat, b.passVent, heatTop, unit);
+                add(one, row, unit);
+            }
+            if (b.rearLeft != null || b.rearRight != null) {
+                LinearLayout row = row(c);
+                add(row, b.rearLeft, unit);
+                add(row, b.rearRight, unit);
                 add(one, row, unit);
             }
             add(one, b.wheel, unit);

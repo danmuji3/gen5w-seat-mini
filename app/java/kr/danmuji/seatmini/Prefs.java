@@ -42,6 +42,18 @@ public final class Prefs {
     public boolean showPassVent()          { return p.getBoolean("btn_pv", p.getBoolean("passenger", true)); }
     public void setShowPassVent(boolean v) { p.edit().putBoolean("btn_pv", v).apply(); }
 
+    // 뒷좌석 열선은 자주 안 쓰니 처음에는 꺼 둡니다.
+    public boolean showRearLeft()          { return p.getBoolean("btn_rl", false); }
+    public void setShowRearLeft(boolean v) { p.edit().putBoolean("btn_rl", v).apply(); }
+
+    public boolean showRearRight()          { return p.getBoolean("btn_rr", false); }
+    public void setShowRearRight(boolean v) { p.edit().putBoolean("btn_rr", v).apply(); }
+
+    /** 왼쪽 묶음(운전석 쪽)에 들어갈 버튼이 있는지. */
+    public boolean anyLeft() { return showDriverHeat() || showDriverVent() || showWheel() || showRearLeft(); }
+    /** 오른쪽 묶음(조수석 쪽)에 들어갈 버튼이 있는지. */
+    public boolean anyRight() { return anyPassenger() || showRearRight(); }
+
     /** 조수석 버튼이 하나라도 있으면 조수석 상태를 읽습니다. */
     public boolean anyPassenger() { return showPassHeat() || showPassVent(); }
 
@@ -91,8 +103,9 @@ public final class Prefs {
     public int offsetY(String screen, String group) { return p.getInt(key(screen, group, "y"), 0); }
 
     public void setOffset(String screen, String group, int x, int y) {
+        // 위치는 바로 기록합니다 (옮기자마자 시동을 꺼도 남도록). 값 두 개라 금방 끝납니다.
         p.edit().putInt(key(screen, group, "x"), x)
-                .putInt(key(screen, group, "y"), y).apply();
+                .putInt(key(screen, group, "y"), y).commit();
     }
 
     public void nudge(String screen, String group, int dx, int dy) {

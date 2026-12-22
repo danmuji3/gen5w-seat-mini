@@ -21,7 +21,8 @@ public final class Api {
 
     public static final int OFF = 0, HEAT = 1, VENT = 2;
 
-    public static final String DRIVER = "driver", PASSENGER = "passenger";
+    public static final String DRIVER = "driver", PASSENGER = "passenger",
+                               REAR_LEFT = "rear_left", REAR_RIGHT = "rear_right";
 
     /** 2단 좌석(중간 단계가 없는 차)으로 밝혀진 좌석. 거절 답을 보고 채웁니다. */
     private static final Map<String, Boolean> TWO_STEP = new HashMap<String, Boolean>();
@@ -31,6 +32,7 @@ public final class Api {
     /** 차량에서 한 번에 읽어 온 상태. */
     public static final class Snapshot {
         public int driverRaw = -1, passengerRaw = -1;   // seat_state 원본, -1 이면 모름
+        public int rearLeftRaw = -1, rearRightRaw = -1; // 뒷좌석 (열선만)
         public boolean wheel;
         public boolean wheelKnown;
         public boolean hvReady;
@@ -38,7 +40,8 @@ public final class Api {
         public String diag = "";                        // 진단 화면에 그대로 보여 줄 원본
     }
 
-    public static Snapshot read(boolean withPassenger, boolean withWheel) {
+    public static Snapshot read(boolean withPassenger, boolean withWheel,
+                                boolean withRearLeft, boolean withRearRight) {
         Snapshot s = new Snapshot();
         StringBuilder d = new StringBuilder();
         try {
@@ -50,6 +53,16 @@ public final class Api {
                 String pv = Daemon.vehicle("seat_state." + PASSENGER);
                 s.passengerRaw = num(pv);
                 d.append("  seat_state.passenger=").append(pv == null ? "-" : pv);
+            }
+            if (withRearLeft) {
+                String rv = Daemon.vehicle("seat_state." + REAR_LEFT);
+                s.rearLeftRaw = num(rv);
+                d.append("  seat_state.rear_left=").append(rv == null ? "-" : rv);
+            }
+            if (withRearRight) {
+                String rv = Daemon.vehicle("seat_state." + REAR_RIGHT);
+                s.rearRightRaw = num(rv);
+                d.append("  seat_state.rear_right=").append(rv == null ? "-" : rv);
             }
             if (withWheel) {
                 String wv = Daemon.vehicle("wheel_heat");
@@ -143,7 +156,7 @@ public final class Api {
         }
     }
 
-    /** 뒷좌석에는 통풍이 없습니다. 지금은 앞좌석만 다루지만 규칙을 적어 둡니다. */
+    /** 뒷좌석에는 통풍이 없습니다 (HMG-API 도 거절합니다). 뒷좌석은 보통 2단(약·강)입니다. */
     public static boolean canVent(String seat) {
         return DRIVER.equals(seat) || PASSENGER.equals(seat);
     }

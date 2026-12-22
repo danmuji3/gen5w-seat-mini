@@ -39,7 +39,7 @@ public class OverlayService extends Service {
     private Handler bg;
 
     private ViewGroup leftPanel, rightPanel;
-    private SeatButton driverHeat, driverVent, passHeat, passVent, wheelBtn;
+    private SeatButton driverHeat, driverVent, passHeat, passVent, wheelBtn, rearLeft, rearRight;
     private TextView diagView;
 
     private String screen = Prefs.S_NAV;
@@ -85,7 +85,7 @@ public class OverlayService extends Service {
     private void teardown() {
         if (leftPanel  != null) { try { wm.removeView(leftPanel);  } catch (Exception ignored) {} leftPanel = null; }
         if (rightPanel != null) { try { wm.removeView(rightPanel); } catch (Exception ignored) {} rightPanel = null; }
-        driverHeat = driverVent = passHeat = passVent = wheelBtn = null;
+        driverHeat = driverVent = passHeat = passVent = wheelBtn = rearLeft = rearRight = null;
         diagView = null;
     }
 
@@ -100,7 +100,8 @@ public class OverlayService extends Service {
         driverHeat = b.driverHeat; driverVent = b.driverVent;
         passHeat   = b.passHeat;   passVent   = b.passVent;
         wheelBtn   = b.wheel;      diagView   = b.diag;
-        for (SeatButton s : new SeatButton[] { driverHeat, driverVent, passHeat, passVent, wheelBtn }) {
+        rearLeft   = b.rearLeft;   rearRight  = b.rearRight;
+        for (SeatButton s : new SeatButton[] { driverHeat, driverVent, passHeat, passVent, wheelBtn, rearLeft, rearRight }) {
             if (s == null) continue;
             final SeatButton btn = s;
             btn.setOnClickListener(new View.OnClickListener() {
@@ -250,7 +251,8 @@ public class OverlayService extends Service {
         if (leftPanel == null && rightPanel == null) return;
         bg.post(new Runnable() {
             public void run() {
-                final Api.Snapshot s = Api.read(prefs.anyPassenger(), prefs.showWheel());
+                final Api.Snapshot s = Api.read(prefs.anyPassenger(), prefs.showWheel(),
+                        prefs.showRearLeft(), prefs.showRearRight());
                 ui.post(new Runnable() {
                     public void run() { apply(s); }
                 });
@@ -263,6 +265,8 @@ public class OverlayService extends Service {
         if (driverVent != null) driverVent.setLevel(Api.levelFor(s.driverRaw, Api.VENT));
         if (passHeat   != null) passHeat.setLevel(Api.levelFor(s.passengerRaw, Api.HEAT));
         if (passVent   != null) passVent.setLevel(Api.levelFor(s.passengerRaw, Api.VENT));
+        if (rearLeft   != null) rearLeft.setLevel(Api.levelFor(s.rearLeftRaw, Api.HEAT));
+        if (rearRight  != null) rearRight.setLevel(Api.levelFor(s.rearRightRaw, Api.HEAT));
         if (wheelBtn   != null && s.wheelKnown) wheelBtn.setOn(s.wheel);
         if (diagView   != null) {
             diagView.setText(s.diag + "\n화면=" + screen + " (" + lastPkg + ")");
@@ -281,7 +285,8 @@ public class OverlayService extends Service {
             });
             return;
         }
-        final String seat = (b == passHeat || b == passVent) ? Api.PASSENGER : Api.DRIVER;
+        final String seat = b == rearLeft ? Api.REAR_LEFT : b == rearRight ? Api.REAR_RIGHT
+                : (b == passHeat || b == passVent) ? Api.PASSENGER : Api.DRIVER;
         final int fn = b.getFunction();
         final int next = Api.nextLevel(seat, b.getLevel());
         b.setLevel(next);

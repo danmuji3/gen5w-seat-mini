@@ -87,9 +87,10 @@ public class MainActivity extends Activity {
         root.addView(tools);
 
         section("보이기");
-        check("위젯 켜기", prefs.enabled(), new CompoundButton.OnCheckedChangeListener() {
+        check("위젯 켜기 (끄면 모든 버튼이 사라짐)", prefs.enabled(), new CompoundButton.OnCheckedChangeListener() {
             public void onCheckedChanged(CompoundButton b, boolean v) {
                 prefs.setEnabled(v);
+                updatePreview();
                 if (v) startService(new Intent(MainActivity.this, OverlayService.class));
                 else   stopService(new Intent(MainActivity.this, OverlayService.class));
             }
@@ -120,6 +121,11 @@ public class MainActivity extends Activity {
         r2.addView(check2("조수석 통풍", prefs.showPassVent(), set("pv")));
         r2.addView(check2("", false, null));          // 줄 맞춤용 빈칸
         root.addView(r2);
+        LinearLayout r3 = row();
+        r3.addView(check2("뒤 왼쪽 열선",   prefs.showRearLeft(),  set("rl")));
+        r3.addView(check2("뒤 오른쪽 열선", prefs.showRearRight(), set("rr")));
+        r3.addView(check2("", false, null));
+        root.addView(r3);
 
         section("배치");
         segment(new String[] { "좌우 분리", "통합 좌하단", "통합 우하단", "통합 하단중앙" },
@@ -149,9 +155,9 @@ public class MainActivity extends Activity {
         hint("화면마다 따로 저장됩니다. 조정할 화면은 오른쪽 미리보기 위에서 고르세요.");
 
         if (Prefs.L_SPLIT.equals(prefs.layout())) {
-            if (prefs.showDriverHeat() || prefs.showDriverVent() || prefs.showWheel())
+            if (prefs.anyLeft())
                 nudgeGroup("왼쪽 묶음", "L");
-            if (prefs.anyPassenger()) nudgeGroup("오른쪽 묶음", "R");
+            if (prefs.anyRight()) nudgeGroup("오른쪽 묶음", "R");
         } else {
             nudgeGroup("위젯", "U");
         }
@@ -268,6 +274,8 @@ public class MainActivity extends Activity {
                 else if ("dv".equals(what))        prefs.setShowDriverVent(v);
                 else if ("ph".equals(what))        prefs.setShowPassHeat(v);
                 else if ("pv".equals(what))        prefs.setShowPassVent(v);
+                else if ("rl".equals(what))        prefs.setShowRearLeft(v);
+                else if ("rr".equals(what))        prefs.setShowRearRight(v);
                 else if ("wheel".equals(what))     prefs.setShowWheel(v);
                 else if ("labels".equals(what))    prefs.setShowLabels(v);
                 else if ("heatfirst".equals(what)) prefs.setHeatFirst(v);
@@ -468,7 +476,7 @@ public class MainActivity extends Activity {
         status.setText("읽는 중…");
         new Thread(new Runnable() {
             public void run() {
-                final Api.Snapshot s = Api.read(true, true);
+                final Api.Snapshot s = Api.read(true, true, true, true);
                 ui.post(new Runnable() {
                     public void run() {
                         status.setText(s.diag);

@@ -3,6 +3,8 @@
     <string name="app_name">Gen5W Seat Mini</string>
     <string name="seat_driver">운전석</string>
     <string name="seat_passenger">조수석</string>
+    <string name="seat_rear_left">뒤 왼쪽</string>
+    <string name="seat_rear_right">뒤 오른쪽</string>
     <string name="fn_heat">열선</string>
     <string name="fn_vent">통풍</string>
     <string name="fn_wheel">핸들 열선</string>

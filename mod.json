@@ -1,14 +1,14 @@
 {
   "id": "gen5w-seat-mini",
   "name": "Gen5W Seat Mini",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "hmgapi": ">=1.0.0",
   "authors": [
     "danmuji"
   ],
   "license": "MIT",
   "repo": "https://github.com/danmuji3/gen5w-seat-mini",
-  "description": "앞좌석 열선·통풍과 핸들 열선을 지도 위에 떠 있는 버튼으로 조작합니다. 차량 제어는 HMG-API의 심사된 명령만 씁니다.",
+  "description": "앞좌석 열선·통풍, 핸들 열선, 뒷좌석 열선을 지도 위에 떠 있는 버튼으로 조작합니다. 차량 제어는 HMG-API의 심사된 명령만 씁니다.",
   "system": {
     "model": [
       "CEEV",
@@ -39,6 +39,8 @@
     "read": [
       "seat_state.driver",
       "seat_state.passenger",
+      "seat_state.rear_left",
+      "seat_state.rear_right",
       "seat_heat.driver",
       "seat_heat.passenger",
       "seat_vent.driver",

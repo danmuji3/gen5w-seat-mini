@@ -25,7 +25,7 @@ public class PreviewScreen extends ViewGroup {
 
     private String screen = Prefs.S_NAV;
     private boolean night = true;
-    private boolean hidden;
+    private boolean hidden, off;
     private Prefs prefs;
 
     public PreviewScreen(Context c) {
@@ -60,7 +60,8 @@ public class PreviewScreen extends ViewGroup {
         if (b.passVent   != null) b.passVent.setLevel(1);
         if (b.wheel      != null) b.wheel.setOn(true);
 
-        hidden = !prefs.showOn(screen);
+        off = !prefs.enabled();
+        hidden = off || !prefs.showOn(screen);
         for (PanelFactory.Panel p : b.panels) {
             if (hidden) break;                       // 이 화면에서는 숨김
             p.view.setTag(p);
@@ -140,7 +141,7 @@ public class PreviewScreen extends ViewGroup {
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTextSize(52);
             paint.setFakeBoldText(true);
-            c.drawText("이 화면에서는 숨김", W / 2, H / 2 + 18, paint);
+            c.drawText(off ? "위젯 꺼짐" : "이 화면에서는 숨김", W / 2, H / 2 + 18, paint);
             paint.setFakeBoldText(false);
         }
 
