@@ -61,6 +61,7 @@ final class AutoSeat {
         if (now - sessionStart > WAIT_MS) {      // 외기 온도가 끝내 안 들어옴
             sessionStart = -1;
             report.said("자동 시트: 외기 온도를 받지 못해 이번에는 건너뜀");
+            prefs.setAutoLast(stamp() + "  외기 온도를 받지 못해 건너뜀");
             return;
         }
         Float t = readOutside();
@@ -82,7 +83,11 @@ final class AutoSeat {
         boolean cold = t <= prefs.autoColdC(), hot = t >= prefs.autoHotC();
         int level = cold ? prefs.autoColdLevel() : hot ? prefs.autoHotLevel() : 0;
         boolean wheel = cold && prefs.autoColdWheel();
-        if (level == 0 && !wheel) return true;   // 할 일 없음 (그 사이 온도이거나 끔으로 설정)
+        if (level == 0 && !wheel) {              // 할 일 없음 (그 사이 온도이거나 끔으로 설정)
+            if (!retry) prefs.setAutoLast(stamp() + "  외기 " + fmt(t) + "°C → "
+                    + (cold || hot ? "설정이 «끔» 이라 그대로 둠" : "기준 온도 사이라 그대로 둠"));
+            return true;
+        }
 
         int fn = cold ? Api.HEAT : Api.VENT;
         StringBuilder done = new StringBuilder();
@@ -103,7 +108,10 @@ final class AutoSeat {
 
         if (done.length() > 0) {
             acted = true;
-            report.said("자동 시트 " + fmt(t) + "°C → " + done + " 켬");
+            String why = cold ? "기준 " + prefs.autoColdC() + "°C 이하" : "기준 " + prefs.autoHotC() + "°C 이상";
+            String msg = "자동 시트 · 외기 " + fmt(t) + "°C (" + why + ")\n" + done + " 켬";
+            report.said(msg);
+            prefs.setAutoLast(stamp() + "  외기 " + fmt(t) + "°C (" + why + ") → " + done + " 켬");
         }
         if (waiting && !retry) report.said("자동 시트: HMG-API 허용을 기다리는 중 (화면의 확인창)");
         return !waiting;
@@ -120,6 +128,10 @@ final class AutoSeat {
                 .append(fn == Api.HEAT ? "열선 " : "통풍 ").append(level).append("단");
         }
         return false;
+    }
+
+    private static String stamp() {
+        return new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.KOREA).format(new java.util.Date());
     }
 
     private static boolean ok(String r)        { return r != null && r.startsWith("ok"); }

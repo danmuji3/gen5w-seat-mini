@@ -153,7 +153,8 @@ public class MainActivity extends Activity {
                 });
 
         section("위치 조정 · " + screenLabel(editScreen));
-        hint("화면마다 따로 저장됩니다. 조정할 화면은 오른쪽 미리보기 위에서 고르세요.");
+        hint("화면마다 따로 저장됩니다. 조정할 화면은 오른쪽 미리보기 위에서 고르세요.\n"
+           + "지도 위에서 옮기려면 버튼 묶음을 2초 꾹 누르세요 — 파란 테두리가 뜨면 끌어서 옮기고, ✕ 를 누르면 고정됩니다.");
 
         if (Prefs.L_SPLIT.equals(prefs.layout())) {
             if (prefs.anyLeft())
@@ -407,6 +408,8 @@ public class MainActivity extends Activity {
         });
         hint("시동을 걸 때 외기 온도를 한 번 보고 켭니다. 온도가 늦게 들어오면 기다렸다가(최대 5분) 판단합니다.\n"
            + "이미 켜진 좌석은 그대로 두고, 주행 중에는 다시 건드리지 않습니다. 위젯을 꺼도 동작합니다.");
+        String last = prefs.autoLast();
+        hint("최근 자동 동작: " + (last.length() == 0 ? "아직 없음" : last));
 
         stepper("추울 때 — 외기", " 이하", true);
         segment(new String[] { "열선 끔", "1단", "2단", "3단" }, new String[] { "0", "1", "2", "3" },

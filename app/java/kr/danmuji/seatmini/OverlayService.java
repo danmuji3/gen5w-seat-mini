@@ -289,8 +289,8 @@ public class OverlayService extends Service {
         if (driverVent != null) driverVent.setLevel(Api.levelFor(s.driverRaw, Api.VENT));
         if (passHeat   != null) passHeat.setLevel(Api.levelFor(s.passengerRaw, Api.HEAT));
         if (passVent   != null) passVent.setLevel(Api.levelFor(s.passengerRaw, Api.VENT));
-        if (rearLeft   != null) rearLeft.setLevel(Api.levelFor(s.rearLeftRaw, Api.HEAT));
-        if (rearRight  != null) rearRight.setLevel(Api.levelFor(s.rearRightRaw, Api.HEAT));
+        if (rearLeft   != null) rearLeft.setLevel(Api.rearLevel(s.rearLeftRaw));
+        if (rearRight  != null) rearRight.setLevel(Api.rearLevel(s.rearRightRaw));
         if (wheelBtn   != null && s.wheelKnown) wheelBtn.setOn(s.wheel);
         if (diagView   != null) {
             diagView.setText(s.diag + "\n화면=" + screen + " (" + lastPkg + ")");
@@ -309,8 +309,16 @@ public class OverlayService extends Service {
             });
             return;
         }
-        final String seat = b == rearLeft ? Api.REAR_LEFT : b == rearRight ? Api.REAR_RIGHT
-                : (b == passHeat || b == passVent) ? Api.PASSENGER : Api.DRIVER;
+        if (b == rearLeft || b == rearRight) {           // 뒷좌석: 2단
+            final String rs = b == rearLeft ? Api.REAR_LEFT : Api.REAR_RIGHT;
+            final int nr = Api.nextRear(b.getLevel());
+            b.setLevel(nr);
+            bg.post(new Runnable() {
+                public void run() { Api.setRear(rs, nr); afterCommand(); }
+            });
+            return;
+        }
+        final String seat = (b == passHeat || b == passVent) ? Api.PASSENGER : Api.DRIVER;
         final int fn = b.getFunction();
         final int next = Api.nextLevel(seat, b.getLevel());
         b.setLevel(next);

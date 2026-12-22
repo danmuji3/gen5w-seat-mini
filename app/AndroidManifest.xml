@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="kr.danmuji.seatmini"
-    android:versionCode="5"
-    android:versionName="1.0.4">
+    android:versionCode="6"
+    android:versionName="1.0.5">
 
     <!-- targetSdk 19: 이 값이면 설치 시점에 오버레이 권한이 함께 붙습니다.
          올리면 사용자가 설정에서 직접 허용해야 합니다. -->

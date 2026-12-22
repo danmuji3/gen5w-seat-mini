@@ -41,7 +41,8 @@ public class SeatButton extends View {
     private float unit = 1f;           // 화면 높이 720 기준 한 칸 (Units)
 
     private int function = FN_HEAT;
-    private int level;                 // 0~3
+    private int level;                 // 0~steps
+    private int steps = 3;             // 막대 칸 수 (뒷좌석 열선은 2단)
     private boolean on;                // 핸들 열선은 level 없이 이 값만 씁니다
     private boolean wide;              // 핸들 열선처럼 가로로 긴 버튼
     private boolean showSeat = true;   // 좌상단 좌석 뱃지
@@ -86,6 +87,10 @@ public class SeatButton extends View {
     }
 
     public int getLevel() { return level; }
+
+    /** 막대 칸 수. 뒷좌석처럼 약·강 두 단계뿐인 좌석은 2. */
+    public SeatButton setSteps(int n) { steps = n; invalidate(); return this; }
+    public int getSteps() { return steps; }
     public boolean isOn()  { return on; }
     public int getFunction() { return function; }
 
@@ -207,10 +212,10 @@ public class SeatButton extends View {
 
     private void drawBars(Canvas c, float cx, float y) {
         float bw = dp(dim.bar), bh = dp(dim.barH), gap = dp(3);
-        float total = bw * 3 + gap * 2;
+        float total = bw * steps + gap * (steps - 1);
         float x = cx - total / 2f;
         paint.setStyle(Paint.Style.FILL);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < steps; i++) {
             boolean filled = i < level;
             paint.setShadowLayer(0, 0, 0, 0);
             if (filled) {

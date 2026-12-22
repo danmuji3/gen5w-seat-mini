@@ -161,6 +161,10 @@ public final class Prefs {
     public boolean autoPassenger()          { return p.getBoolean("auto_pass", false); }
     public void setAutoPassenger(boolean v) { p.edit().putBoolean("auto_pass", v).apply(); }
 
+    /** 최근 자동 동작 한 줄 (설정 화면에 보여 줌). */
+    public String autoLast()          { return p.getString("auto_last", ""); }
+    public void setAutoLast(String v) { p.edit().putString("auto_last", v).apply(); }
+
     /** 위젯이나 자동 시트 중 하나라도 켜져 있으면 서비스가 떠 있어야 합니다. */
     public boolean serviceNeeded() { return enabled() || autoOn(); }
 

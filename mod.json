@@ -1,7 +1,7 @@
 {
   "id": "gen5w-seat-mini",
   "name": "Gen5W Seat Mini",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "hmgapi": ">=1.0.0",
   "authors": [
     "danmuji"

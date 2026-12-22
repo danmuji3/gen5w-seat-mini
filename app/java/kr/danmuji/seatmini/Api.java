@@ -109,6 +109,25 @@ public final class Api {
         return modeOf(raw) == function ? levelOf(raw) : 0;
     }
 
+    /**
+     * 뒷좌석(2단) 열선 단계: 0 꺼짐, 1 약, 2 강.
+     * HMG-API 는 2단 좌석의 «강» 을 열선 3단 값(8)으로, «약» 을 1단 값(6)으로 보냅니다.
+     */
+    public static int rearLevel(int raw) {
+        if (modeOf(raw) != HEAT) return 0;
+        return raw == 6 ? 1 : 2;
+    }
+
+    /** 뒷좌석: 꺼짐 → 강 → 약 → 꺼짐. */
+    public static int nextRear(int current) {
+        return current == 0 ? 2 : current == 2 ? 1 : 0;
+    }
+
+    /** 뒷좌석 열선 설정 (0 꺼짐, 1 약, 2 강). */
+    public static String setRear(String seat, int level) {
+        return setSeat(seat, HEAT, level == 2 ? 3 : level);
+    }
+
     // ── 누를 때 ────────────────────────────────────────────────────────────
 
     /**

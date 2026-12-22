@@ -62,10 +62,11 @@ public final class PanelFactory {
         if (prefs.showDriverVent()) b.driverVent = btn(c, theme, dim, labels, unit, SeatButton.FN_VENT, drv, vent, false);
         if (prefs.showPassHeat())   b.passHeat   = btn(c, theme, dim, labels, unit, SeatButton.FN_HEAT, pas, heat, false);
         if (prefs.showPassVent())   b.passVent   = btn(c, theme, dim, labels, unit, SeatButton.FN_VENT, pas, vent, false);
+        // 뒷좌석 열선은 약·강 2단입니다 (차 뒷좌석 버튼도 2칸)
         if (prefs.showRearLeft())  b.rearLeft  = btn(c, theme, dim, labels, unit, SeatButton.FN_HEAT,
-                c.getString(R.string.seat_rear_left), heat, false);
+                c.getString(R.string.seat_rear_left), heat, false).setSteps(2);
         if (prefs.showRearRight()) b.rearRight = btn(c, theme, dim, labels, unit, SeatButton.FN_HEAT,
-                c.getString(R.string.seat_rear_right), heat, false);
+                c.getString(R.string.seat_rear_right), heat, false).setSteps(2);
         if (prefs.showWheel()) b.wheel = split
                 ? btn(c, theme, dim, labels, unit, SeatButton.FN_WHEEL, c.getString(R.string.fn_wheel_short), "", false)
                 : btn(c, theme, dim, labels, unit, SeatButton.FN_WHEEL, c.getString(R.string.fn_wheel), "", true);
@@ -124,6 +125,7 @@ public final class PanelFactory {
 
     private static DragPanel panel(Context c, Theme theme, float unit) {
         DragPanel l = new DragPanel(c);
+        l.setUnit(unit);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER_HORIZONTAL);
         int p = Math.max(1, Math.round(6 * unit));
