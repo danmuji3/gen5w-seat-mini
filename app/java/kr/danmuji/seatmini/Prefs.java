@@ -17,7 +17,7 @@ public final class Prefs {
     public static final String S_NAV = "nav", S_CARPLAY = "carplay", S_AA = "aa", S_OTHER = "other";
 
     // 크기
-    public static final int SMALL = 0, MEDIUM = 1, LARGE = 2;
+    public static final int SMALL = 0, MEDIUM = 1, LARGE = 2, XSMALL = 3;   // 저장값이라 번호는 그대로 둡니다
 
     private final SharedPreferences p;
 
@@ -84,6 +84,10 @@ public final class Prefs {
 
     public int size()                { return p.getInt("size", MEDIUM); }
     public void setSize(int v)       { p.edit().putInt("size", v).apply(); }
+
+    /** 묶음 안 버튼 방향: "v" 세로로 쌓기, "h" 가로로 늘어놓기. */
+    public boolean horizontal()          { return "h".equals(p.getString("orient", "v")); }
+    public void setHorizontal(boolean v) { p.edit().putString("orient", v ? "h" : "v").apply(); }
 
     public String layout()           { return p.getString("layout", L_SPLIT); }
     public void setLayout(String v)  { p.edit().putString("layout", v).apply(); }

@@ -67,50 +67,75 @@ public final class PanelFactory {
                 c.getString(R.string.seat_rear_left), heat, false).setSteps(2);
         if (prefs.showRearRight()) b.rearRight = btn(c, theme, dim, labels, unit, SeatButton.FN_HEAT,
                 c.getString(R.string.seat_rear_right), heat, false).setSteps(2);
-        if (prefs.showWheel()) b.wheel = split
-                ? btn(c, theme, dim, labels, unit, SeatButton.FN_WHEEL, c.getString(R.string.fn_wheel_short), "", false)
-                : btn(c, theme, dim, labels, unit, SeatButton.FN_WHEEL, c.getString(R.string.fn_wheel), "", true);
+        boolean horiz   = prefs.horizontal();
+        // 핸들 열선은 통합·세로일 때만 두 칸짜리 가로 버튼, 나머지는 다른 버튼과 같은 크기
+        boolean wideWheel = !split && !horiz;
+        if (prefs.showWheel()) b.wheel = wideWheel
+                ? btn(c, theme, dim, labels, unit, SeatButton.FN_WHEEL, c.getString(R.string.fn_wheel), "", true)
+                : btn(c, theme, dim, labels, unit, SeatButton.FN_WHEEL, c.getString(R.string.fn_wheel_short), "", false);
 
         if (withDiag) b.diag = diag(c);
 
+        // 아주 작게는 여백도 줄입니다
+        boolean compact = prefs.size() == Prefs.XSMALL;
+        int pad = Math.max(1, Math.round((compact ? 4 : 6) * unit));
+        int gap = Math.round((compact ? 2 : 3) * unit);
+
         if (split) {
             DragPanel left = null, right = null;
-            // 뒷좌석은 같은 쪽 묶음 맨 아래에 붙습니다
+            // 뒷좌석은 같은 쪽 묶음 끝에 붙습니다 (세로면 맨 아래, 가로면 맨 오른쪽)
             if (b.driverHeat != null || b.driverVent != null || b.wheel != null || b.rearLeft != null) {
-                left = panel(c, theme, unit);
-                addOrdered(left, b.driverHeat, b.driverVent, heatTop, unit);
-                add(left, b.wheel, unit);
-                add(left, b.rearLeft, unit);
+                left = panel(c, theme, unit, pad);
+                ViewGroup box = horiz ? row(c) : left;
+                addOrdered(box, b.driverHeat, b.driverVent, heatTop, gap);
+                add(box, b.wheel, gap);
+                add(box, b.rearLeft, gap);
+                if (box != left) add(left, box, 0);
             }
             if (b.passHeat != null || b.passVent != null || b.rearRight != null) {
-                right = panel(c, theme, unit);
-                addOrdered(right, b.passHeat, b.passVent, heatTop, unit);
-                add(right, b.rearRight, unit);
+                right = panel(c, theme, unit, pad);
+                ViewGroup box = horiz ? row(c) : right;
+                addOrdered(box, b.passHeat, b.passVent, heatTop, gap);
+                add(box, b.rearRight, gap);
+                if (box != right) add(right, box, 0);
             }
-            if (b.diag != null) add(left != null ? left : right, b.diag, unit);
+            if (b.diag != null) add(left != null ? left : right, b.diag, gap);
             if (left  != null) b.panels.add(new Panel(left,  gravityFor("L", layout), "L"));
             if (right != null) b.panels.add(new Panel(right, gravityFor("R", layout), "R"));
+        } else if (horiz) {
+            // 통합 · 가로: 한 줄로 늘어놓기
+            DragPanel one = panel(c, theme, unit, pad);
+            LinearLayout line = row(c);
+            addOrdered(line, b.driverHeat, b.driverVent, heatTop, gap);
+            addOrdered(line, b.passHeat, b.passVent, heatTop, gap);
+            add(line, b.rearLeft, gap);
+            add(line, b.rearRight, gap);
+            add(line, b.wheel, gap);
+            boolean hasButtons = line.getChildCount() > 0;
+            add(one, line, 0);
+            add(one, b.diag, gap);
+            if (hasButtons) b.panels.add(new Panel(one, gravityFor("U", layout), "U"));
         } else {
-            DragPanel one = panel(c, theme, unit);
+            DragPanel one = panel(c, theme, unit, pad);
             if (b.driverHeat != null || b.driverVent != null) {
                 LinearLayout row = row(c);
-                addOrdered(row, b.driverHeat, b.driverVent, heatTop, unit);
-                add(one, row, unit);
+                addOrdered(row, b.driverHeat, b.driverVent, heatTop, gap);
+                add(one, row, 0);
             }
             if (b.passHeat != null || b.passVent != null) {
                 LinearLayout row = row(c);
-                addOrdered(row, b.passHeat, b.passVent, heatTop, unit);
-                add(one, row, unit);
+                addOrdered(row, b.passHeat, b.passVent, heatTop, gap);
+                add(one, row, 0);
             }
             if (b.rearLeft != null || b.rearRight != null) {
                 LinearLayout row = row(c);
-                add(row, b.rearLeft, unit);
-                add(row, b.rearRight, unit);
-                add(one, row, unit);
+                add(row, b.rearLeft, gap);
+                add(row, b.rearRight, gap);
+                add(one, row, 0);
             }
-            add(one, b.wheel, unit);
+            add(one, b.wheel, gap);
             boolean hasButtons = one.getChildCount() > 0;
-            add(one, b.diag, unit);
+            add(one, b.diag, gap);
             if (hasButtons) b.panels.add(new Panel(one, gravityFor("U", layout), "U"));
         }
         return b;
@@ -123,12 +148,11 @@ public final class PanelFactory {
         return s;
     }
 
-    private static DragPanel panel(Context c, Theme theme, float unit) {
+    private static DragPanel panel(Context c, Theme theme, float unit, int p) {
         DragPanel l = new DragPanel(c);
         l.setUnit(unit);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setGravity(Gravity.CENTER_HORIZONTAL);
-        int p = Math.max(1, Math.round(6 * unit));
         l.setPadding(p, p, p, p);
         GradientDrawable bgd = new GradientDrawable();
         bgd.setColor(theme.panel);
@@ -144,18 +168,18 @@ public final class PanelFactory {
         return l;
     }
 
-    private static void add(ViewGroup parent, View v, float unit) {
+    /** g: 버튼 둘레 여백(픽셀). 줄 묶음처럼 여백이 필요 없는 건 0. */
+    private static void add(ViewGroup parent, View v, int g) {
         if (parent == null || v == null) return;
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        int g = Math.round(3 * unit);
         lp.setMargins(g, g, g, g);
         parent.addView(v, lp);
     }
 
-    private static void addOrdered(ViewGroup parent, View heat, View vent, boolean heatTop, float unit) {
-        if (heatTop) { add(parent, heat, unit); add(parent, vent, unit); }
-        else         { add(parent, vent, unit); add(parent, heat, unit); }
+    private static void addOrdered(ViewGroup parent, View heat, View vent, boolean heatTop, int g) {
+        if (heatTop) { add(parent, heat, g); add(parent, vent, g); }
+        else         { add(parent, vent, g); add(parent, heat, g); }
     }
 
     private static TextView diag(Context c) {

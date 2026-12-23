@@ -26,6 +26,7 @@ public class SeatButton extends View {
         }
         public static Dim of(int size) {
             // 단위는 «화면 높이 720 = 720» 입니다 (Units). 작게 = climate-mini 시트 버튼과 같은 84×66.
+            if (size == Prefs.XSMALL) return new Dim(66,  52, 17, 8.5f,  7f,   10, 3, 4);   // 아주 작게 (작게의 약 80%)
             if (size == Prefs.SMALL)  return new Dim(84,  66, 22, 10.5f, 8.5f, 12, 3, 5);
             if (size == Prefs.LARGE)  return new Dim(124, 98, 34, 14f,   11f,  19, 5, 8);
             return new Dim(100, 80, 27, 12f, 9.5f, 15, 4, 6);

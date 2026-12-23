@@ -106,7 +106,7 @@ public class MainActivity extends Activity {
         }
         root.addView(vis);
         check("글자 라벨 (끄면 아이콘만)", prefs.showLabels(), set("labels"));
-        check("위가 열선, 아래가 통풍", prefs.heatFirst(), set("heatfirst"));
+        check("열선이 먼저 (세로: 위, 가로: 왼쪽)", prefs.heatFirst(), set("heatfirst"));
         check("진단 표시 (차에서 확인용)", prefs.diagnostic(), set("diag"));
 
         section("버튼 켜고 끄기");
@@ -135,8 +135,16 @@ public class MainActivity extends Activity {
                     public void on(String v) { prefs.setLayout(v); refreshOverlay(); render(); }
                 });
 
+        section("버튼 방향");
+        segment(new String[] { "세로로 쌓기", "가로로 늘어놓기" }, new String[] { "v", "h" },
+                prefs.horizontal() ? "h" : "v", new Pick() {
+                    public void on(String v) { prefs.setHorizontal("h".equals(v)); refreshOverlay(); }
+                });
+
         section("크기");
-        segment(new String[] { "작게", "보통", "크게" }, new String[] { "0", "1", "2" },
+        segment(new String[] { "아주 작게", "작게", "보통", "크게" },
+                new String[] { String.valueOf(Prefs.XSMALL), String.valueOf(Prefs.SMALL),
+                               String.valueOf(Prefs.MEDIUM), String.valueOf(Prefs.LARGE) },
                 String.valueOf(prefs.size()), new Pick() {
                     public void on(String v) { prefs.setSize(Integer.parseInt(v)); refreshOverlay(); }
                 });
