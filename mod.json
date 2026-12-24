@@ -1,7 +1,7 @@
 {
   "id": "gen5w-seat-mini",
   "name": "Gen5W Seat Mini",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "hmgapi": ">=1.0.0",
   "authors": [
     "danmuji"
@@ -31,7 +31,11 @@
       {
         "package": "kr.danmuji.seatmini",
         "class": ".MainActivity",
-        "title": "Gen5W Seat Mini"
+        "title": "Gen5W Seat Mini",
+        "icon": "icon/icon.png",
+        "icon_night": "icon/icon_night.png",
+        "icon_disabled": "icon/icon_disabled.png",
+        "icon_disabled_night": "icon/icon_disabled_night.png"
       }
     ]
   },
