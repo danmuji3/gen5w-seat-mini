@@ -38,7 +38,9 @@ public class OverlayService extends Service {
     private HandlerThread workerThread;
     private Handler bg;
 
-    private ViewGroup leftPanel, rightPanel;
+    private ViewGroup leftPanel, rightPanel, batteryPanel;
+    private BatteryChip batteryChip;
+    private static final int BATTERY_MS = 60000;   // 12V 잔량은 천천히 변해서 1분마다
     private SeatButton driverHeat, driverVent, passHeat, passVent, wheelBtn, rearLeft, rearRight;
     private TextView diagView;
 
@@ -109,6 +111,8 @@ public class OverlayService extends Service {
     private void teardown() {
         if (leftPanel  != null) { try { wm.removeView(leftPanel);  } catch (Exception ignored) {} leftPanel = null; }
         if (rightPanel != null) { try { wm.removeView(rightPanel); } catch (Exception ignored) {} rightPanel = null; }
+        if (batteryPanel != null) { try { wm.removeView(batteryPanel); } catch (Exception ignored) {} batteryPanel = null; }
+        batteryChip = null;
         driverHeat = driverVent = passHeat = passVent = wheelBtn = rearLeft = rearRight = null;
         diagView = null;
     }
@@ -133,18 +137,37 @@ public class OverlayService extends Service {
             });
         }
         for (PanelFactory.Panel p : b.panels) {
-            if ("R".equals(p.group)) rightPanel = p.view; else leftPanel = p.view;
+            if ("B".equals(p.group)) batteryPanel = p.view;
+            else if ("R".equals(p.group)) rightPanel = p.view; else leftPanel = p.view;
             attach(p.view, p.gravity, p.group);
         }
         applyOffsets();
+        batteryChip = b.battery;
         applyVisibility();
+        if (batteryChip != null) { ui.removeCallbacks(batteryTask); ui.post(batteryTask); }
     }
+
+    private final Runnable batteryTask = new Runnable() {
+        public void run() {
+            if (batteryChip == null) return;
+            bg.post(new Runnable() {
+                public void run() {
+                    final int p = Api.battery12v();
+                    ui.post(new Runnable() {
+                        public void run() { if (batteryChip != null) batteryChip.setPercent(p); }
+                    });
+                }
+            });
+            ui.postDelayed(this, BATTERY_MS);
+        }
+    };
 
     /** 지금 화면에서 보이기로 한 경우에만 띄웁니다. */
     private void applyVisibility() {
         int vis = prefs.showOn(screen) ? View.VISIBLE : View.GONE;
         if (leftPanel  != null) leftPanel.setVisibility(vis);
         if (rightPanel != null) rightPanel.setVisibility(vis);
+        if (batteryPanel != null) batteryPanel.setVisibility(vis);
     }
 
     // ── 창 붙이기 · 위치 ────────────────────────────────────────────────────
@@ -203,6 +226,7 @@ public class OverlayService extends Service {
     private void applyOffsets() {
         place(leftPanel);
         place(rightPanel);
+        place(batteryPanel);
     }
 
     private void place(ViewGroup v) {

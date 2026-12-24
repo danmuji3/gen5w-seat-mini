@@ -54,6 +54,10 @@ public final class Prefs {
     /** 오른쪽 묶음(조수석 쪽)에 들어갈 버튼이 있는지. */
     public boolean anyRight() { return anyPassenger() || showRearRight(); }
 
+    /** 12V 배터리 잔량 표시 (늘 떠 있음). 처음에는 꺼짐. */
+    public boolean showBattery()          { return p.getBoolean("battery", false); }
+    public void setShowBattery(boolean v) { p.edit().putBoolean("battery", v).apply(); }
+
     /** 조수석 버튼이 하나라도 있으면 조수석 상태를 읽습니다. */
     public boolean anyPassenger() { return showPassHeat() || showPassVent(); }
 
@@ -103,7 +107,8 @@ public final class Prefs {
         return "off_" + screen + "_" + group + "_" + axis;
     }
 
-    public int offsetX(String screen, String group) { return p.getInt(key(screen, group, "x"), 0); }
+    // 12V 배터리 묶음("B")은 처음에 왼쪽 위, 순정 내비 왼쪽 버튼 줄 오른쪽에 둡니다
+    public int offsetX(String screen, String group) { return p.getInt(key(screen, group, "x"), "B".equals(group) ? 110 : 0); }
     public int offsetY(String screen, String group) { return p.getInt(key(screen, group, "y"), 0); }
 
     public void setOffset(String screen, String group, int x, int y) {
@@ -118,7 +123,7 @@ public final class Prefs {
 
     public void resetOffsets(String screen) {
         SharedPreferences.Editor e = p.edit();
-        for (String g : new String[] { "L", "R", "U" }) {
+        for (String g : new String[] { "L", "R", "U", "B" }) {
             e.remove(key(screen, g, "x")).remove(key(screen, g, "y"));
         }
         e.apply();

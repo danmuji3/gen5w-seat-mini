@@ -14,7 +14,7 @@
 | | |
 |---|---|
 | 명령 | `seat_heat` · `seat_vent` · `wheel_heat` |
-| 읽기 | `seat_state.driver` · `seat_state.passenger` · `seat_state.rear_left` · `seat_state.rear_right` · `wheel_heat` · `outside_temp` · `hv.ready` |
+| 읽기 | `seat_state.driver` · `seat_state.passenger` · `seat_state.rear_left` · `seat_state.rear_right` · `wheel_heat` · `outside_temp` · `battery12v.soc` · `hv.ready` |
 | 통신 | `hmgapid` 추상 소켓 (`@hmgapid`) — root 불필요, 앱 uid 로 인증 |
 
 ## 필요한 것
@@ -76,6 +76,13 @@
 > 필요하고 이 모드의 원칙(심사된 명령만 쓰기)을 벗어나서 넣지 않았습니다.
 > 카플레이에서 버튼이 거슬리면 설정 → 보일 화면에서 「카플레이」 를 끄거나, 카플레이용 위치를
 > 따로 잡아 두세요 (화면마다 위치를 따로 기억합니다).
+
+### 12V 배터리 잔량
+
+설정 → 「12V 배터리 잔량 표시」 를 켜면 배터리 그림과 잔량(%)이 작게 늘 떠 있습니다 (처음에는 꺼짐).
+60% 이상 초록, 40~59% 주황, 40% 미만 빨강. 1분마다 다시 읽습니다 (HMG-API `battery12v.soc`).
+시트 버튼과 따로 2초 꾹 눌러 옮길 수 있고, 크기 · 테마 · 보일 화면 설정을 함께 따릅니다.
+경고 알림은 없습니다 — 화면에 늘 보이니까요. 기록·경고가 필요하면 Battery Watchdog 모드를 쓰세요.
 
 ### 자동 시트 (외기 온도)
 
@@ -142,7 +149,7 @@ USB/
 > USB 로 옮기거나, 터미널에서 바로 푸세요.
 >
 > ```
-> unzip gen5w-seat-mini-v1.0.7-nemesis.zip -d /Volumes/<USB 이름>
+> unzip gen5w-seat-mini-v1.0.8-nemesis.zip -d /Volumes/<USB 이름>
 > ```
 
 ### 3. 차에서 설치

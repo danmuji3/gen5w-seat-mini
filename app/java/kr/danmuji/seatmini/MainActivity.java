@@ -107,6 +107,7 @@ public class MainActivity extends Activity {
         root.addView(vis);
         check("글자 라벨 (끄면 아이콘만)", prefs.showLabels(), set("labels"));
         check("열선이 먼저 (세로: 위, 가로: 왼쪽)", prefs.heatFirst(), set("heatfirst"));
+        check("12V 배터리 잔량 표시 (늘 떠 있음)", prefs.showBattery(), set("battery"));
         check("진단 표시 (차에서 확인용)", prefs.diagnostic(), set("diag"));
 
         section("버튼 켜고 끄기");
@@ -171,6 +172,7 @@ public class MainActivity extends Activity {
         } else {
             nudgeGroup("위젯", "U");
         }
+        if (prefs.showBattery()) nudgeGroup("12V 배터리", "B");
 
         space(8);
         LinearLayout resets = row();
@@ -287,6 +289,7 @@ public class MainActivity extends Activity {
                 else if ("rl".equals(what))        prefs.setShowRearLeft(v);
                 else if ("rr".equals(what))        prefs.setShowRearRight(v);
                 else if ("wheel".equals(what))     prefs.setShowWheel(v);
+                else if ("battery".equals(what))   prefs.setShowBattery(v);
                 else if ("labels".equals(what))    prefs.setShowLabels(v);
                 else if ("heatfirst".equals(what)) prefs.setHeatFirst(v);
                 else if ("diag".equals(what))      prefs.setDiagnostic(v);

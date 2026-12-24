@@ -59,6 +59,7 @@ public class PreviewScreen extends ViewGroup {
         if (b.driverHeat != null) b.driverHeat.setLevel(2);
         if (b.passVent   != null) b.passVent.setLevel(1);
         if (b.wheel      != null) b.wheel.setOn(true);
+        if (b.battery    != null) b.battery.setPercent(82);
 
         off = !prefs.enabled();
         hidden = off || !prefs.showOn(screen);

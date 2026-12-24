@@ -83,6 +83,15 @@ public final class Api {
         return s;
     }
 
+    /** 12V 배터리 잔량 %, 모르면 -1. */
+    public static int battery12v() {
+        try {
+            String v = Daemon.vehicle("battery12v.soc");
+            if (v == null) return -1;
+            return Math.round(Float.parseFloat(v.trim()));
+        } catch (Exception e) { return -1; }
+    }
+
     private static int num(String v) {
         if (v == null) return -1;
         try { return Integer.parseInt(v.trim()); } catch (NumberFormatException e) { return -1; }

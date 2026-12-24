@@ -33,6 +33,7 @@ public final class PanelFactory {
     public static final class Built {
         public final List<Panel> panels = new ArrayList<Panel>();
         public SeatButton driverHeat, driverVent, passHeat, passVent, wheel, rearLeft, rearRight;
+        public BatteryChip battery;
         public TextView diag;
     }
 
@@ -40,6 +41,7 @@ public final class PanelFactory {
 
     /** 묶음이 화면 어느 가장자리에 붙는지. */
     public static int gravityFor(String group, String layout) {
+        if ("B".equals(group)) return Gravity.LEFT  | Gravity.TOP;
         if ("L".equals(group)) return Gravity.LEFT  | Gravity.CENTER_VERTICAL;
         if ("R".equals(group)) return Gravity.RIGHT | Gravity.CENTER_VERTICAL;
         if (Prefs.L_BR.equals(layout)) return Gravity.RIGHT | Gravity.BOTTOM;
@@ -137,6 +139,14 @@ public final class PanelFactory {
             boolean hasButtons = one.getChildCount() > 0;
             add(one, b.diag, gap);
             if (hasButtons) b.panels.add(new Panel(one, gravityFor("U", layout), "U"));
+        }
+        // 12V 배터리: 시트 버튼과 따로 움직이는 작은 묶음
+        if (prefs.showBattery()) {
+            b.battery = new BatteryChip(c).setup(theme, prefs.size(), unit);
+            DragPanel bp = new DragPanel(c);
+            bp.setUnit(unit);
+            bp.addView(b.battery);
+            b.panels.add(new Panel(bp, gravityFor("B", layout), "B"));
         }
         return b;
     }
