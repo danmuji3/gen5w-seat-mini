@@ -1,5 +1,9 @@
 # Gen5W Seat Mini (gen5w-seat-mini)
 
+[한국어](#한국어) · [English](#english)
+
+## 한국어
+
 현대·기아 5세대 인포테인먼트(Gen5W) 헤드유닛에서 **앞좌석 열선·통풍, 핸들 열선, 뒷좌석 열선**을
 지도 위에 떠 있는 작은 버튼으로 바로 조작하는 HMG-API 모드입니다. 외기 온도에 따라 시동을 걸 때
 열선·통풍을 **자동으로** 켜 줄 수도 있습니다.
@@ -233,3 +237,70 @@ API 19 (안드로이드 4.4) 의 `android.jar` 이 필요합니다. `targetSdk 1
   쓰는 것이 아니라 `hmgapid` 소켓으로 말을 걸기 때문에, 이 저장소는 MIT 로 둘 수 있습니다.
 - 열선 붉은색 · 통풍 파란색, 좌석 열선·통풍 픽토그램은 자동차 업계 공통 표기이며
   현대·기아 실물 버튼에 쓰이는 것입니다.
+
+---
+
+## English
+
+An HMG-API mod for Hyundai/Kia Gen5W head units: small floating buttons over the map for
+**front seat heating/ventilation, steering-wheel heating and rear seat heating**. It can also turn
+heating or ventilation on automatically from the outside temperature when the car starts.
+
+The car is controlled **only through HMG-API's reviewed commands** (`seat_heat`, `seat_vent`,
+`wheel_heat`). It reads no logs and writes nothing to the vehicle network directly.
+
+### Requirements
+
+- NEMESIS 1.17+ and **HMG-API 1.1.0-rc.10+** (`seat_vent` appeared there)
+- Installs on Ioniq 6 and Ioniq 5 (Korean market). **Tested on a real car only on an Ioniq 6**
+- Do not remove or downgrade HMG-API: with NEMESIS 1.17 that can leave the head unit unusable
+
+### Features
+
+| Button | Levels | Each tap |
+|---|---|---|
+| Driver / passenger seat heat | 3 | off → 3 → 2 → 1 → off |
+| Driver / passenger seat ventilation | 3 | off → 3 → 2 → 1 → off |
+| Steering-wheel heat | on/off | toggles |
+| Rear left / right seat heat | 2 | off → high → low → off (off by default; enable in settings) |
+
+- **Sizes** extra small 66×52 · small 84×66 · medium 100×80 · large 124×98 px on a 1920×720 screen;
+  vertical or horizontal stacking; split (driver left, passenger right) or combined layouts
+- **Themes** dark · OEM-like · light · minimal, day/night
+- **Move**: hold a group for 2 s (blue outline + ✕), drag, tap ✕ to lock. Positions are kept per screen
+- **Visible on** the stock navigation, CarPlay and Android Auto (each can be turned off); hidden on other
+  screens. On CarPlay/Android Auto the buttons show even when a map isn't on screen, because the head
+  unit doesn't tell apps what the phone is showing
+- **12V battery** level chip (always on screen, off by default): green ≥60 %, amber 40–59 %, red <40 %
+- **Auto seat** (off by default): at start-up, ≤5 °C → driver heat level 2 + steering-wheel heat,
+  ≥28 °C → driver ventilation level 2. Thresholds, levels, wheel and passenger are configurable
+- **Auto step-down**: level 3 → 2 after 20 min (on), 2 → 1 after 20 min (off), steering-wheel heat off
+  after 10 min (on); 5–60 min. A short notice appears only when the mod changes something
+- **Settings** with tabs (display · buttons · auto · look · position · vehicle) and a live preview
+
+The first use of each command asks the owner through HMG-API; once allowed, it isn't asked again.
+The press that triggered the question isn't carried out, so press again after allowing.
+
+### Install
+
+1. Download **`gen5w-seat-mini-v<version>-nemesis.zip`** from
+   [Releases](https://github.com/danmuji3/gen5w-seat-mini/releases)
+2. Unzip it to the **root** of an empty FAT32/exFAT USB stick (`NEMESIS.data`, `README.txt`, `packages/`)
+3. With the head unit fully started, plug the stick in and confirm the install in NEMESIS
+4. Open **Gen5W Seat Mini** from the app menu
+
+Updates install over the previous version and keep the settings. To remove it, uninstall
+«Gen5W Seat Mini» in NEMESIS Manager → My Packages (**not** HMG-API).
+
+### Build
+
+See `build.sh` and `.github/workflows/build.yml`. With the repository secrets `APP_KEYSTORE_B64`,
+`APP_KEYSTORE_PASS` and `MOD_KEY_B64`, Actions → **Build** → Run workflow produces the signed zips.
+Keys are never stored in the repository.
+
+### Credits and license
+
+MIT License (`LICENSE`). `Daemon.java` is adapted from
+[gen5w-basic-seats-comfort](https://github.com/DeFlight/gen5w-basic-seats-comfort) (DeFlight, MIT).
+The mod talks to HMG-API (AGPL-3.0) and NEMESIS (AGPL-3.0) over the `hmgapid` socket only.
+
