@@ -1,0 +1,82 @@
+# 서명된 zip 빌드 (Actions 탭 → «Build» → Run workflow, 또는 v* 태그 푸시)
+#
+# 필요한 저장소 비밀값 (Settings → Secrets and variables → Actions):
+#   APP_KEYSTORE_B64    앱 서명 키 app.p12 를 base64 로   (base64 -i keys/app.p12 | pbcopy)
+#   APP_KEYSTORE_PASS   그 비밀번호                       (pbcopy < keys/app.p12.pass)
+#   MOD_KEY_B64         HMG-API 작성자 키를 base64 로     (base64 -i keys/author.key | pbcopy)
+# 키는 이 실행 동안 임시 폴더에만 풀리고, 기록에 출력하지 않습니다.
+name: Build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write        # 태그 실행일 때 릴리스에 첨부
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK (API 19 android.jar, build-tools 35)
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null || true
+          "$SDKM" --install "platforms;android-19" "build-tools;35.0.0" > /dev/null
+          echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-19/android.jar" >> "$GITHUB_ENV"
+          echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_ENV"
+
+      - name: HMG-API mod SDK 1.1.0 (공식 해시 확인)
+        run: |
+          mkdir -p "$RUNNER_TEMP/sdk" && cd "$RUNNER_TEMP/sdk"
+          curl -fsSL -o sdk.zip https://github.com/Open-HMG/HMG-API/releases/download/v1.1.0/hmgapi-mod-sdk-1.1.0.zip
+          echo "2e4eba9f370b5536d1e38bdf12cba5436fdb2c784505842e1ccd6660e9d5ef8f  sdk.zip" | sha256sum -c -
+          unzip -q sdk.zip -d x
+          echo "HMGAPI_CP=$RUNNER_TEMP/sdk/x/lib/hmgapi-engine.jar" >> "$GITHUB_ENV"
+          echo "MKNEMESISMOD=$RUNNER_TEMP/sdk/x/bin/mknemesismod.sh" >> "$GITHUB_ENV"
+
+      - name: 서명 키 풀기
+        env:
+          APP_KEYSTORE_B64: ${{ secrets.APP_KEYSTORE_B64 }}
+          MOD_KEY_B64: ${{ secrets.MOD_KEY_B64 }}
+        run: |
+          if [ -z "$APP_KEYSTORE_B64" ] || [ -z "$MOD_KEY_B64" ]; then
+            echo "::error::저장소 비밀값 APP_KEYSTORE_B64 / MOD_KEY_B64 가 없습니다"; exit 1
+          fi
+          K="$RUNNER_TEMP/keys"; mkdir -p "$K"; chmod 700 "$K"
+          printf '%s' "$APP_KEYSTORE_B64" | base64 -d > "$K/app.p12"
+          printf '%s' "$MOD_KEY_B64" | base64 -d > "$K/author.key"
+          chmod 600 "$K"/*
+          echo "APP_KEYSTORE=$K/app.p12" >> "$GITHUB_ENV"
+          echo "MOD_KEY=$K/author.key" >> "$GITHUB_ENV"
+
+      - name: 빌드
+        env:
+          APP_KEYSTORE_PASS: ${{ secrets.APP_KEYSTORE_PASS }}
+        run: sh ./build.sh
+
+      - name: 결과 올리기 (Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: gen5w-seat-mini
+          path: |
+            out/*.zip
+            out/SHA256SUMS
+          if-no-files-found: error
+
+      - name: 태그면 릴리스에 첨부
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --notes "자동 빌드 $TAG"
+          gh release upload "$TAG" out/*.zip out/SHA256SUMS --clobber

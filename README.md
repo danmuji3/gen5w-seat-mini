@@ -190,6 +190,13 @@ USB/
 
 ## 빌드
 
+**GitHub Actions 로 빌드하기** — 저장소 비밀값 `APP_KEYSTORE_B64` · `APP_KEYSTORE_PASS` · `MOD_KEY_B64` 를
+등록해 두면, Actions 탭 → **Build** → Run workflow 로 서명된 zip 을 만들 수 있습니다 (결과는 Artifacts).
+`v*` 태그를 푸시하면 같은 빌드가 돌고 그 태그의 릴리스에 zip 을 붙입니다.
+자세한 내용은 `.github/workflows/build.yml` 맨 위 설명을 보세요.
+
+**내 컴퓨터에서 빌드하기** —
+
 `build.sh` 를 보세요. 환경변수로 SDK 경로와 키를 받습니다. **키는 저장소에 넣지 않습니다.**
 
 API 19 (안드로이드 4.4) 의 `android.jar` 이 필요합니다. `targetSdk 19` 로 빌드하는 이유는
