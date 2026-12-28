@@ -79,7 +79,7 @@ public final class Api {
             d.append("  hv.ready=").append(hv == null ? "-" : hv);
         } catch (IOException e) {
             s.error = e.getMessage();
-            d.append("  읽기 실패: ").append(e.getMessage());
+            d.append(L.t("  읽기 실패: ", "  read failed: ")).append(e.getMessage());
         }
         s.diag = d.toString();
         return s;
@@ -176,7 +176,7 @@ public final class Api {
             }
             return r;
         } catch (IOException e) {
-            return "실패: " + e.getMessage();
+            return L.t("실패: ", "failed: ") + e.getMessage();
         }
     }
 
@@ -184,7 +184,7 @@ public final class Api {
         try {
             return Daemon.vehicleDo("wheel_heat", on ? "on" : "off");
         } catch (IOException e) {
-            return "실패: " + e.getMessage();
+            return L.t("실패: ", "failed: ") + e.getMessage();
         }
     }
 

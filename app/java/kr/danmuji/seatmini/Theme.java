@@ -8,7 +8,9 @@ public final class Theme {
     public static final String DARK = "dark", OEM = "oem", LIGHT = "light", MINIMAL = "minimal";
 
     public static final String[] ALL    = { DARK, OEM, LIGHT, MINIMAL };
-    public static final String[] LABELS = { "다크", "순정풍", "라이트", "미니멀" };
+    private static final String[] LABELS_KO = { "다크", "순정풍", "라이트", "미니멀" };
+    private static final String[] LABELS_EN = { "Dark", "OEM", "Light", "Minimal" };
+    public static String[] labels() { return L.ko() ? LABELS_KO : LABELS_EN; }
 
     public final String id;
     public final int panel;        // 패널 배경
@@ -65,7 +67,7 @@ public final class Theme {
     }
 
     public static String labelOf(String id) {
-        for (int i = 0; i < ALL.length; i++) if (ALL[i].equals(id)) return LABELS[i];
-        return LABELS[0];
+        for (int i = 0; i < ALL.length; i++) if (ALL[i].equals(id)) return labels()[i];
+        return labels()[0];
     }
 }

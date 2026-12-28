@@ -50,10 +50,10 @@ final class SeatTimer {
         if (s.error != null) return;
         if (s.hvKnown && !s.hvReady) { state.clear(); since.clear(); return; }   // 시동 꺼짐
 
-        front(Api.DRIVER, "운전석", s.driverRaw, now);
-        front(Api.PASSENGER, "조수석", s.passengerRaw, now);
-        rear(Api.REAR_LEFT, "뒤 왼쪽", s.rearLeftRaw, now);
-        rear(Api.REAR_RIGHT, "뒤 오른쪽", s.rearRightRaw, now);
+        front(Api.DRIVER, L.t("운전석", "Driver"), s.driverRaw, now);
+        front(Api.PASSENGER, L.t("조수석", "Passenger"), s.passengerRaw, now);
+        rear(Api.REAR_LEFT, L.t("뒤 왼쪽", "Rear left"), s.rearLeftRaw, now);
+        rear(Api.REAR_RIGHT, L.t("뒤 오른쪽", "Rear right"), s.rearRightRaw, now);
         if (s.wheelKnown) wheel(s.wheel, now);
     }
 
@@ -69,11 +69,11 @@ final class SeatTimer {
         String st = mode == Api.OFF ? "off" : (mode == Api.HEAT ? "heat" : "vent") + level;
         long min = elapsedMin(seat, st, now);
         if (mode == Api.OFF) return;
-        String fn = mode == Api.HEAT ? "열선" : "통풍";
+        String fn = mode == Api.HEAT ? L.t("열선", "heat") : L.t("통풍", "vent");
         if (level == 3 && prefs.timer32On() && min >= prefs.timer32Min()) {
-            lower(seat, mode, 2, name + " " + fn + " 3단 → 2단 (" + prefs.timer32Min() + "분 지남)");
+            lower(seat, mode, 2, name + " " + fn + L.t(" 3단 → 2단 (", " level 3 → 2 (") + prefs.timer32Min() + L.t("분 지남)", " min)"));
         } else if (level == 2 && prefs.timer21On() && min >= prefs.timer21Min()) {
-            lower(seat, mode, 1, name + " " + fn + " 2단 → 1단 (" + prefs.timer21Min() + "분 지남)");
+            lower(seat, mode, 1, name + " " + fn + L.t(" 2단 → 1단 (", " level 2 → 1 (") + prefs.timer21Min() + L.t("분 지남)", " min)"));
         }
     }
 
@@ -83,14 +83,14 @@ final class SeatTimer {
         long min = elapsedMin(seat, "rear" + lv, now);
         if (lv == 2 && prefs.timer32On() && min >= prefs.timer32Min()) {
             String r = Api.setRear(seat, 1);
-            done(r, name + " 열선 강 → 약 (" + prefs.timer32Min() + "분 지남)");
+            done(r, name + L.t(" 열선 강 → 약 (", " heat high → low (") + prefs.timer32Min() + L.t("분 지남)", " min)"));
         }
     }
 
     private void wheel(boolean on, long now) {
         long min = elapsedMin("wheel", on ? "on" : "off", now);
         if (on && prefs.wheelOffOn() && min >= prefs.wheelOffMin()) {
-            done(Api.setWheel(false), "핸들 열선 끔 (" + prefs.wheelOffMin() + "분 지남)");
+            done(Api.setWheel(false), L.t("핸들 열선 끔 (", "Wheel heat off (") + prefs.wheelOffMin() + L.t("분 지남)", " min)"));
         }
     }
 
@@ -101,7 +101,7 @@ final class SeatTimer {
     private void done(String r, String msg) {
         if (r == null || !r.startsWith("ok")) return;      // 거절·실패면 다음 틱에 다시 (상태가 그대로라)
         acted = true;
-        report.said("자동: " + msg);
+        report.said(L.t("자동: ", "Auto: ") + msg);
         prefs.setAutoLast(new java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.KOREA)
                 .format(new java.util.Date()) + "  " + msg);
     }

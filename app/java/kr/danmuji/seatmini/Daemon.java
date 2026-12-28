@@ -47,7 +47,7 @@ public final class Daemon {
     }
 
     private static String ok(String[] r) throws IOException {
-        if (!"0".equals(r[0])) throw new IOException("HMG-API 거절 (" + r[0] + "): " + r[1].trim());
+        if (!"0".equals(r[0])) throw new IOException(L.t("HMG-API 거절 (", "HMG-API refused (") + r[0] + "): " + r[1].trim());
         return r[1];
     }
 
@@ -58,7 +58,7 @@ public final class Daemon {
             try {
                 s.connect(new LocalSocketAddress("hmgapid", LocalSocketAddress.Namespace.ABSTRACT));
             } catch (IOException e) {
-                throw new IOException("HMG-API 가 돌고 있지 않습니다");
+                throw new IOException(L.t("HMG-API 가 돌고 있지 않습니다", "HMG-API is not running"));
             }
             s.setSoTimeout(TIMEOUT_MS);
             ByteArrayOutputStream req = new ByteArrayOutputStream();
@@ -82,7 +82,7 @@ public final class Daemon {
                 byte[] n = new byte[4];
                 in.readFully(n);
                 int len = (n[0] & 0xff) | (n[1] & 0xff) << 8 | (n[2] & 0xff) << 16 | (n[3] & 0xff) << 24;
-                if (len < 0 || len > (1 << 20)) throw new IOException("HMG-API: 답이 이상합니다");
+                if (len < 0 || len > (1 << 20)) throw new IOException(L.t("HMG-API: 답이 이상합니다", "HMG-API: bad reply"));
                 byte[] data = new byte[len];
                 in.readFully(data);
                 if (type == 'O') text.write(data);

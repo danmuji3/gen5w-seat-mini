@@ -196,7 +196,7 @@ public final class PanelFactory {
         TextView t = new TextView(c);
         t.setTextColor(0xFF9FD9FF);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f);
-        t.setText("읽는 중…");
+        t.setText(L.t("읽는 중…", "Reading…"));
         return t;
     }
 }

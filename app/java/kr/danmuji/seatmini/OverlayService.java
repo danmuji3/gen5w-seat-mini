@@ -335,7 +335,7 @@ public class OverlayService extends Service {
         if (rearRight  != null) rearRight.setLevel(Api.rearLevel(s.rearRightRaw));
         if (wheelBtn   != null && s.wheelKnown) wheelBtn.setOn(s.wheel);
         if (diagView   != null) {
-            diagView.setText(s.diag + "\n화면=" + screen + " (" + lastPkg + ")");
+            diagView.setText(s.diag + L.t("\n화면=", "\nscreen=") + screen + " (" + lastPkg + ")");
             diagView.setTextColor(s.error == null ? 0xFF9FD9FF : 0xFFFF9E8C);
         }
     }

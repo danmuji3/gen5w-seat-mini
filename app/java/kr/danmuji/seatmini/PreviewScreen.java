@@ -142,7 +142,7 @@ public class PreviewScreen extends ViewGroup {
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setTextSize(52);
             paint.setFakeBoldText(true);
-            c.drawText(off ? "위젯 꺼짐" : "이 화면에서는 숨김", W / 2, H / 2 + 18, paint);
+            c.drawText(off ? L.t("위젯 꺼짐", "Widget off") : L.t("이 화면에서는 숨김", "Hidden on this screen"), W / 2, H / 2 + 18, paint);
             paint.setFakeBoldText(false);
         }
 
@@ -210,7 +210,7 @@ public class PreviewScreen extends ViewGroup {
             c.drawRoundRect(new RectF(8, top, 104, top + 92), 22, 22, paint);
         }
         c.drawRect(0, 636, 284, 720, paint);
-        label(c, "순정 내비", 1890, 50, Paint.Align.RIGHT);
+        label(c, L.t("순정 내비", "Stock nav"), 1890, 50, Paint.Align.RIGHT);
     }
 
     /** 카플레이·안드로이드 오토: 운전석 쪽 세로 막대와 앱 아이콘. */
@@ -232,7 +232,7 @@ public class PreviewScreen extends ViewGroup {
         paint.setTextSize(34);
         paint.setTextAlign(Paint.Align.CENTER);
         c.drawText("12:30", width / 2, 64, paint);
-        label(c, carplay ? "카플레이" : "안드로이드 오토", 1890, 50, Paint.Align.RIGHT);
+        label(c, carplay ? L.t("카플레이", "CarPlay") : L.t("안드로이드 오토", "Android Auto"), 1890, 50, Paint.Align.RIGHT);
     }
 
     private void drawOther(Canvas c) {
@@ -242,7 +242,7 @@ public class PreviewScreen extends ViewGroup {
         for (int i = 0; i < 4; i++) {
             c.drawRoundRect(new RectF(320 + i * 330, 220, 600 + i * 330, 500), 28, 28, paint);
         }
-        label(c, "그 외 앱", 1890, 50, Paint.Align.RIGHT);
+        label(c, L.t("그 외 앱", "Other apps"), 1890, 50, Paint.Align.RIGHT);
     }
 
     private void label(Canvas c, String s, float x, float y, Paint.Align align) {

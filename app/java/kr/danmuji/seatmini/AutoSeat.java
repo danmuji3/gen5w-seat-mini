@@ -60,8 +60,8 @@ final class AutoSeat {
         if (sessionStart == -1) return;          // 이번 시동은 이미 판단했음
         if (now - sessionStart > WAIT_MS) {      // 외기 온도가 끝내 안 들어옴
             sessionStart = -1;
-            report.said("자동 시트: 외기 온도를 받지 못해 이번에는 건너뜀");
-            prefs.setAutoLast(stamp() + "  외기 온도를 받지 못해 건너뜀");
+            report.said(L.t("자동 시트: 외기 온도를 받지 못해 이번에는 건너뜀", "Auto seat: no outside temperature, skipped this time"));
+            prefs.setAutoLast(stamp() + L.t("  외기 온도를 받지 못해 건너뜀", "  no outside temperature, skipped"));
             return;
         }
         Float t = readOutside();
@@ -84,8 +84,8 @@ final class AutoSeat {
         int level = cold ? prefs.autoColdLevel() : hot ? prefs.autoHotLevel() : 0;
         boolean wheel = cold && prefs.autoColdWheel();
         if (level == 0 && !wheel) {              // 할 일 없음 (그 사이 온도이거나 끔으로 설정)
-            if (!retry) prefs.setAutoLast(stamp() + "  외기 " + fmt(t) + "°C → "
-                    + (cold || hot ? "설정이 «끔» 이라 그대로 둠" : "기준 온도 사이라 그대로 둠"));
+            if (!retry) prefs.setAutoLast(stamp() + L.t("  외기 ", "  outside ") + fmt(t) + "°C → "
+                    + (cold || hot ? L.t("설정이 «끔» 이라 그대로 둠", "set to off, left as is") : L.t("기준 온도 사이라 그대로 둠", "between thresholds, left as is")));
             return true;
         }
 
@@ -103,17 +103,17 @@ final class AutoSeat {
         if (wheel && s.wheelKnown && !s.wheel) {
             String r = Api.setWheel(true);
             if (isWaiting(r)) waiting = true;
-            else if (ok(r)) done.append(done.length() > 0 ? ", " : "").append("핸들 열선");
+            else if (ok(r)) done.append(done.length() > 0 ? ", " : "").append(L.t("핸들 열선", "wheel heat"));
         }
 
         if (done.length() > 0) {
             acted = true;
-            String why = cold ? "기준 " + prefs.autoColdC() + "°C 이하" : "기준 " + prefs.autoHotC() + "°C 이상";
-            String msg = "자동 시트 · 외기 " + fmt(t) + "°C (" + why + ")\n" + done + " 켬";
+            String why = cold ? L.t("기준 ", "threshold ") + prefs.autoColdC() + L.t("°C 이하", "°C or below") : L.t("기준 ", "threshold ") + prefs.autoHotC() + L.t("°C 이상", "°C or above");
+            String msg = L.t("자동 시트 · 외기 ", "Auto seat · outside ") + fmt(t) + "°C (" + why + ")\n" + done + L.t(" 켬", " on");
             report.said(msg);
-            prefs.setAutoLast(stamp() + "  외기 " + fmt(t) + "°C (" + why + ") → " + done + " 켬");
+            prefs.setAutoLast(stamp() + L.t("  외기 ", "  outside ") + fmt(t) + "°C (" + why + ") → " + done + L.t(" 켬", " on"));
         }
-        if (waiting && !retry) report.said("자동 시트: HMG-API 허용을 기다리는 중 (화면의 확인창)");
+        if (waiting && !retry) report.said(L.t("자동 시트: HMG-API 허용을 기다리는 중 (화면의 확인창)", "Auto seat: waiting for HMG-API permission (dialog on screen)"));
         return !waiting;
     }
 
@@ -124,8 +124,8 @@ final class AutoSeat {
         if (isWaiting(r)) return true;
         if (ok(r)) {
             done.append(done.length() > 0 ? ", " : "")
-                .append(Api.DRIVER.equals(seat) ? "운전석 " : "조수석 ")
-                .append(fn == Api.HEAT ? "열선 " : "통풍 ").append(level).append("단");
+                .append(Api.DRIVER.equals(seat) ? L.t("운전석 ", "driver ") : L.t("조수석 ", "passenger "))
+                .append(fn == Api.HEAT ? L.t("열선 ", "heat ") : L.t("통풍 ", "vent ")).append(level).append(L.t("단", ""));
         }
         return false;
     }
