@@ -54,6 +54,7 @@ jobs:
           K="$RUNNER_TEMP/keys"; mkdir -p "$K"; chmod 700 "$K"
           printf '%s' "$APP_KEYSTORE_B64" | base64 -d > "$K/app.p12"
           printf '%s' "$MOD_KEY_B64" | base64 -d > "$K/author.key"
+          cp signing/author.key.pub "$K/author.key.pub"   # 공개키 (서명 도구가 비밀키 옆에서 찾음, 공개해도 됨)
           chmod 600 "$K"/*
           echo "APP_KEYSTORE=$K/app.p12" >> "$GITHUB_ENV"
           echo "MOD_KEY=$K/author.key" >> "$GITHUB_ENV"
