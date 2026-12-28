@@ -1,0 +1,2 @@
+# 스토어 «What's new»: 「버전 | 문구」 한 줄씩, 문구는 64자 이하. 빌드 때 이번 버전 줄만 씁니다.
+1.0.10 | English UI, auto step-down timer, new settings screen

@@ -72,12 +72,32 @@ if [ -n "${MKNEMESISMOD:-}" ]; then
         mkdir -p "$P" "$U"
         (cd "$P" && unzip -q "$PKGZIP")
         cp docs/store-icon.png "$P/icon.png"
-        python3 - "$P/NEMESIS.data" <<'PY'
-import re, sys
-f = sys.argv[1]; s = open(f, encoding="utf-8").read()
+        python3 - "$P/NEMESIS.data" "$V" <<'PY'
+import os, re, sys
+f, ver = sys.argv[1], sys.argv[2]; s = open(f, encoding="utf-8").read()
 s = re.sub(r"(?m)^version=1\.1$", "version=1.2", s, count=1)
 if "favicon=" not in s:
     s = s.replace("[nemesis]\n", "[nemesis]\nfavicon=icon.png\n", 1)
+def one(t):   # NEMESIS.data 값: 한 줄, 큰따옴표 없음
+    return " ".join(t.replace('"', "'").split())
+def put(key, val):
+    global s
+    line = '%s="%s"' % (key, val)
+    if re.search(r"(?m)^%s=" % key, s): s = re.sub(r"(?m)^%s=.*$" % key, lambda m: line, s, count=1)
+    else: s = s.replace("[nemesis]\n", "[nemesis]\n" + line + "\n", 1)
+# About: about.txt 전체 (NEMESIS 한도 256자, 넘으면 설치 거부라 빌드를 멈춤)
+if os.path.exists("about.txt"):
+    t = one(open("about.txt", encoding="utf-8").read())
+    if len(t) > 256: sys.exit("about.txt 가 %d자입니다 (최대 256)" % len(t))
+    put("detailed-desc", t)
+# What's new: whatsnew.txt 의 「<버전> | 문구」 중 이번 버전 줄 (한도 64자)
+if os.path.exists("whatsnew.txt"):
+    t = None
+    for l in open("whatsnew.txt", encoding="utf-8"):
+        if "|" in l and l.split("|", 1)[0].strip() == ver: t = one(l.split("|", 1)[1])
+    if t is None: print("whatsnew.txt 에 %s 줄이 없어 What's new 는 비워 둡니다" % ver, file=sys.stderr)
+    elif len(t) > 64: sys.exit("whatsnew.txt %s 문구가 %d자입니다 (최대 64)" % (ver, len(t)))
+    elif t: put("changelog", t)
 open(f, "w", encoding="utf-8").write(s)
 PY
         find "$P" -exec touch -d 2026-01-01T00:00:00 {} +
