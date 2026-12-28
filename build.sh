@@ -64,8 +64,34 @@ cp "$OUT/$ID-v$V.zip" "$B/usb/HMGAPI/updates/"
 if [ -n "${MKNEMESISMOD:-}" ]; then
     mkdir -p "$B/nemesis"
     sh "$MKNEMESISMOD" "$PWD/$OUT/$ID-v$V.zip" "$PWD/$B/nemesis" >/dev/null
-    mv "$B"/nemesis/*-nemesis.zip         "$OUT/$ID-v$V-nemesis.zip"
-    mv "$B"/nemesis/*-nemesis-package.zip "$OUT/$ID-v$V-nemesis-package.zip"
+    # 스토어 아이콘: descriptor 1.2 (NEMESIS 1.17~) 의 favicon. mknemesismod 은 1.1 로 만들어서 여기서 넣습니다.
+    #   패키지 맨 위에 icon.png (256 KB 이하) 를 두고 NEMESIS.data 의 [nemesis] 에 favicon=icon.png
+    if [ -f docs/store-icon.png ]; then
+        NB="$PWD/$B/nemesis"; P="$NB/pkg"; U="$NB/usb"
+        PKGZIP=$(ls "$NB"/*-nemesis-package.zip); USBZIP=$(ls "$NB"/*-nemesis.zip | grep -v -- -package)
+        mkdir -p "$P" "$U"
+        (cd "$P" && unzip -q "$PKGZIP")
+        cp docs/store-icon.png "$P/icon.png"
+        python3 - "$P/NEMESIS.data" <<'PY'
+import re, sys
+f = sys.argv[1]; s = open(f, encoding="utf-8").read()
+s = re.sub(r"(?m)^version=1\.1$", "version=1.2", s, count=1)
+if "favicon=" not in s:
+    s = s.replace("[nemesis]\n", "[nemesis]\nfavicon=icon.png\n", 1)
+open(f, "w", encoding="utf-8").write(s)
+PY
+        find "$P" -exec touch -d 2026-01-01T00:00:00 {} +
+        (cd "$P" && TZ=UTC zip -r -X -D -q "$NB/pkg.zip" .)
+        (cd "$U" && unzip -q "$USBZIP")
+        cp "$NB/pkg.zip" "$U/packages/hmgapi.$ID.zip"
+        find "$U" -exec touch -d 2026-01-01T00:00:00 {} +
+        (cd "$U" && TZ=UTC zip -r -X -D -q "$NB/usb.zip" .)
+        mv "$NB/pkg.zip" "$OUT/$ID-v$V-nemesis-package.zip"
+        mv "$NB/usb.zip" "$OUT/$ID-v$V-nemesis.zip"
+    else
+        mv "$B"/nemesis/*-nemesis.zip         "$OUT/$ID-v$V-nemesis.zip"
+        mv "$B"/nemesis/*-nemesis-package.zip "$OUT/$ID-v$V-nemesis-package.zip"
+    fi
 fi
 
 if command -v sha256sum >/dev/null 2>&1; then SUM="sha256sum"; else SUM="shasum -a 256"; fi
