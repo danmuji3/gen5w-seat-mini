@@ -175,7 +175,23 @@ public final class Prefs {
     public void setAutoLast(String v) { p.edit().putString("auto_last", v).apply(); }
 
     /** 위젯이나 자동 시트 중 하나라도 켜져 있으면 서비스가 떠 있어야 합니다. */
-    public boolean serviceNeeded() { return enabled() || autoOn(); }
+    public boolean serviceNeeded() { return enabled() || autoOn() || SeatTimer.anyOn(this); }
+
+    // ── 자동 단계 낮추기 (타이머) ───────────────────────────────────────────
+    public boolean timer32On()          { return p.getBoolean("t32_on", true); }
+    public void setTimer32On(boolean v) { p.edit().putBoolean("t32_on", v).apply(); }
+    public int timer32Min()             { return p.getInt("t32_min", 20); }
+    public void setTimer32Min(int v)    { p.edit().putInt("t32_min", v).apply(); }
+
+    public boolean timer21On()          { return p.getBoolean("t21_on", false); }
+    public void setTimer21On(boolean v) { p.edit().putBoolean("t21_on", v).apply(); }
+    public int timer21Min()             { return p.getInt("t21_min", 20); }
+    public void setTimer21Min(int v)    { p.edit().putInt("t21_min", v).apply(); }
+
+    public boolean wheelOffOn()          { return p.getBoolean("woff_on", true); }
+    public void setWheelOffOn(boolean v) { p.edit().putBoolean("woff_on", v).apply(); }
+    public int wheelOffMin()             { return p.getInt("woff_min", 10); }
+    public void setWheelOffMin(int v)    { p.edit().putInt("woff_min", v).apply(); }
 
     // ── 진단 ────────────────────────────────────────────────────────────────
     /** 첫 설치 뒤 차에서 확인할 때 쓰는 표시. 값이 들어오는지·화면이 뭘로 잡히는지 보여 줍니다. */

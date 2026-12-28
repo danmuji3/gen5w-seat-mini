@@ -36,6 +36,7 @@ public final class Api {
         public boolean wheel;
         public boolean wheelKnown;
         public boolean hvReady;
+        public boolean hvKnown;                         // hv.ready 값이 들어왔는지
         public String error;                            // 읽기 자체가 실패했을 때만 채워집니다
         public String diag = "";                        // 진단 화면에 그대로 보여 줄 원본
     }
@@ -74,6 +75,7 @@ public final class Api {
             d.append("  outside_temp=").append(ot == null ? "-" : ot);
             String hv = Daemon.vehicle("hv.ready");
             s.hvReady = "1".equals(hv);
+            s.hvKnown = hv != null;
             d.append("  hv.ready=").append(hv == null ? "-" : hv);
         } catch (IOException e) {
             s.error = e.getMessage();

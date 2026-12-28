@@ -70,7 +70,25 @@ public class OverlayService extends Service {
             }
         });
         bg.post(autoTask);
+        timer = new SeatTimer(prefs, new SeatTimer.Report() {
+            public void said(final String m) {
+                ui.post(new Runnable() { public void run() { toast(m); } });
+            }
+        });
+        bg.postDelayed(timerTask, SeatTimer.TICK_MS);
     }
+
+    // ── 자동 단계 낮추기 ────────────────────────────────────────────────────
+
+    private SeatTimer timer;
+
+    private final Runnable timerTask = new Runnable() {
+        public void run() {
+            try { timer.tick(); } catch (Exception ignored) {}
+            if (timer.justActed()) ui.postDelayed(new Runnable() { public void run() { refresh(); } }, 700);
+            bg.postDelayed(this, SeatTimer.TICK_MS);
+        }
+    };
 
     // ── 자동 시트 ───────────────────────────────────────────────────────────
 

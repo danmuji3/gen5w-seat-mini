@@ -1,8 +1,13 @@
 package kr.danmuji.seatmini;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
@@ -10,221 +15,298 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.CheckBox;
-import android.widget.CompoundButton;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
  * 설정 화면. 레이아웃 XML 없이 코드로 만듭니다 (구버전 aapt 에서 단순합니다).
+ *
+ *   [왼쪽 탭]  화면 표시 · 버튼 · 자동 · 모양 · 위치 · 차량 상태
+ *   [가운데]   고른 탭의 설정 (카드 · 토글 · 칩)
+ *   [오른쪽]   늘 보이는 미리보기
+ *
  * 바꾸면 그때그때 저장하고, 위젯에 바로 알려 다시 그리게 합니다.
  */
 public class MainActivity extends Activity {
 
     private Prefs prefs;
-    private LinearLayout root;
-    private TextView status;
+    private LinearLayout root;            // 가운데 내용
+    private LinearLayout rail;            // 왼쪽 탭
+    private ScrollView scroll;
     private PreviewScreen preview;
     private LinearLayout screenTabs;
+    private TextView status;              // 차량 상태 결과
     private String editScreen = Prefs.S_NAV;     // 위치 조정 대상 화면
+    private String tab = T_SHOW;
     private final Handler ui = new Handler();
 
-    private static final int BG = 0xFF12171E, CARD = 0xFF0D1218, TXT = 0xFFE8EDF4,
-                             DIM = 0xFF8A97A8, ON = 0xFF223246, LINE = 0xFF2E3845,
-                             ACCENT = 0xFF2BB3FF;
+    private static final String T_SHOW = "show", T_BTN = "btn", T_AUTO = "auto",
+                                T_LOOK = "look", T_POS = "pos", T_CAR = "car";
+
+    private static final int BG = 0xFF0F141A, RAIL = 0xFF0B0F14, CARD = 0xFF161D25, SEGBG = 0xFF0E141B,
+                             TXT = 0xFFE8EDF4, DIM = 0xFF8A97A8, ON = 0xFF24364A, LINE = 0xFF232C37,
+                             ACCENT = 0xFF2BB3FF, HEAT = 0xFFFF4D3D, VENT = 0xFF2BB3FF, WHEEL = 0xFFFFB020;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = new Prefs(this);
 
-        // 왼쪽: 설정(스크롤) · 오른쪽: 늘 보이는 미리보기
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.HORIZONTAL);
         outer.setBackgroundColor(BG);
+        int w = getResources().getDisplayMetrics().widthPixels;
 
-        ScrollView sv = new ScrollView(this);
+        rail = new LinearLayout(this);
+        rail.setOrientation(LinearLayout.VERTICAL);
+        rail.setBackgroundColor(RAIL);
+        rail.setPadding(dp(10), dp(16), dp(10), dp(16));
+        outer.addView(rail, new LinearLayout.LayoutParams(Math.round(w * 0.11f), ViewGroup.LayoutParams.MATCH_PARENT));
+
+        scroll = new ScrollView(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        int p = dp(16);
-        root.setPadding(p, p, p, p);
-        sv.addView(root);
-        outer.addView(sv, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-        int sideW = Math.round(getResources().getDisplayMetrics().widthPixels * 0.55f);
-        outer.addView(previewBar(), new LinearLayout.LayoutParams(sideW,
-                ViewGroup.LayoutParams.MATCH_PARENT));
+        root.setPadding(dp(22), dp(18), dp(22), dp(24));
+        scroll.addView(root);
+        outer.addView(scroll, new LinearLayout.LayoutParams(Math.round(w * 0.43f), ViewGroup.LayoutParams.MATCH_PARENT));
+
+        outer.addView(previewBar(), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         setContentView(outer);
 
+        renderRail();
         render();
         updatePreview();
         if (prefs.serviceNeeded()) startService(new Intent(this, OverlayService.class));
     }
 
-    // ── 화면 만들기 ────────────────────────────────────────────────────────
+    // ── 왼쪽 탭 ─────────────────────────────────────────────────────────────
+
+    private void renderRail() {
+        rail.removeAllViews();
+        TextView name = new TextView(this);
+        name.setText(getString(R.string.app_name));
+        name.setTextColor(Color.WHITE);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        name.setTypeface(null, Typeface.BOLD);
+        name.setPadding(dp(6), 0, dp(4), dp(14));
+        rail.addView(name);
+        railTab(T_SHOW, "화면 표시");
+        railTab(T_BTN, "버튼");
+        railTab(T_AUTO, "자동");
+        railTab(T_LOOK, "모양");
+        railTab(T_POS, "위치");
+        View gap = new View(this);
+        rail.addView(gap, new LinearLayout.LayoutParams(1, 0, 1f));
+        railTab(T_CAR, "차량 상태");
+    }
+
+    private void railTab(final String id, String label) {
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        t.setTypeface(null, Typeface.BOLD);
+        boolean sel = id.equals(tab);
+        t.setTextColor(sel ? Color.WHITE : DIM);
+        if (sel) t.setBackgroundDrawable(round(0xFF1B2734, 12, 0));
+        t.setPadding(dp(12), dp(13), dp(8), dp(13));
+        t.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { tab = id; renderRail(); render(); scroll.scrollTo(0, 0); }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, dp(2), 0, dp(2));
+        rail.addView(t, lp);
+    }
+
+    // ── 가운데 내용 ─────────────────────────────────────────────────────────
 
     private void render() {
         root.removeAllViews();
+        status = null;
+        if (T_SHOW.equals(tab))      pageShow();
+        else if (T_BTN.equals(tab))  pageButtons();
+        else if (T_AUTO.equals(tab)) pageAuto();
+        else if (T_LOOK.equals(tab)) pageLook();
+        else if (T_POS.equals(tab))  pagePosition();
+        else                         pageCar();
+    }
 
-        title(getString(R.string.app_name) + " 설정");
-
-        status = new TextView(this);
-        status.setTextColor(DIM);
-        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        status.setText("차량 상태를 읽어 확인해 보세요.");
-        root.addView(status);
-
-        space(10);
-        LinearLayout tools = row();
-        tools.addView(btn("차량 상태 읽기", new View.OnClickListener() {
-            public void onClick(View v) { testRead(); }
+    private void pageShow() {
+        head("화면 표시", "위젯을 어디에 띄울지 정합니다");
+        LinearLayout c = card();
+        row(c, "위젯 켜기", "끄면 모든 버튼과 12V 표시가 사라집니다", toggle(prefs.enabled(), new OnToggle() {
+            public void on(boolean v) { prefs.setEnabled(v); syncService(); updatePreview(); }
         }));
-        tools.addView(btn("위젯 다시 그리기", new View.OnClickListener() {
-            public void onClick(View v) { refreshOverlay(); }
+        row(c, "12V 배터리 잔량", "배터리 그림과 %를 늘 띄웁니다", toggle(prefs.showBattery(), new OnToggle() {
+            public void on(boolean v) { prefs.setShowBattery(v); refreshOverlay(); }
         }));
-        root.addView(tools);
-
-        section("보이기");
-        check("위젯 켜기 (끄면 모든 버튼이 사라짐)", prefs.enabled(), new CompoundButton.OnCheckedChangeListener() {
-            public void onCheckedChanged(CompoundButton b, boolean v) {
-                prefs.setEnabled(v);
-                updatePreview();
-                syncService();
-            }
-        });
-        hint("보일 화면 — 체크한 화면에서만 뜨고, 차량 메뉴 같은 그 외 앱에서는 숨습니다.");
-        LinearLayout vis = row();
+        group("보일 화면");
+        FlowLayout f = chips();
         for (final String id : new String[] { Prefs.S_NAV, Prefs.S_CARPLAY, Prefs.S_AA, Prefs.S_OTHER }) {
-            vis.addView(check2(screenLabel(id), prefs.showOn(id), new CompoundButton.OnCheckedChangeListener() {
-                public void onCheckedChanged(CompoundButton b, boolean v) {
-                    prefs.setShowOn(id, v);
-                    refreshOverlay();
-                }
-            }));
+            chip(f, screenLabel(id), 0, prefs.showOn(id), new OnToggle() {
+                public void on(boolean v) { prefs.setShowOn(id, v); refreshOverlay(); }
+            });
         }
-        root.addView(vis);
-        check("글자 라벨 (끄면 아이콘만)", prefs.showLabels(), set("labels"));
-        check("열선이 먼저 (세로: 위, 가로: 왼쪽)", prefs.heatFirst(), set("heatfirst"));
-        check("12V 배터리 잔량 표시 (늘 떠 있음)", prefs.showBattery(), set("battery"));
-        check("진단 표시 (차에서 확인용)", prefs.diagnostic(), set("diag"));
+        hint("카플레이 · 안드로이드 오토에서는 지도가 아니어도 뜹니다 (헤드유닛이 그 안의 화면을 알려 주지 않습니다).");
+        LinearLayout c2 = card();
+        row(c2, "진단 표시", "문제가 있을 때만 켜서 확인", toggle(prefs.diagnostic(), new OnToggle() {
+            public void on(boolean v) { prefs.setDiagnostic(v); refreshOverlay(); }
+        }));
+    }
 
-        section("버튼 켜고 끄기");
-        LinearLayout r1 = row();
-        r1.addView(check2("운전석 열선", prefs.showDriverHeat(), set("dh")));
-        r1.addView(check2("운전석 통풍", prefs.showDriverVent(), set("dv")));
-        r1.addView(check2("핸들 열선",   prefs.showWheel(),      set("wheel")));
-        root.addView(r1);
-        LinearLayout r2 = row();
-        r2.addView(check2("조수석 열선", prefs.showPassHeat(), set("ph")));
-        r2.addView(check2("조수석 통풍", prefs.showPassVent(), set("pv")));
-        r2.addView(check2("", false, null));          // 줄 맞춤용 빈칸
-        root.addView(r2);
-        LinearLayout r3 = row();
-        r3.addView(check2("뒤 왼쪽 열선",   prefs.showRearLeft(),  set("rl")));
-        r3.addView(check2("뒤 오른쪽 열선", prefs.showRearRight(), set("rr")));
-        r3.addView(check2("", false, null));
-        root.addView(r3);
+    private void pageButtons() {
+        head("버튼", "눌러서 보일 버튼을 고르세요");
+        group("앞좌석");
+        FlowLayout f = chips();
+        chip(f, "운전석 열선", HEAT, prefs.showDriverHeat(), new OnToggle() {
+            public void on(boolean v) { prefs.setShowDriverHeat(v); refreshOverlay(); } });
+        chip(f, "운전석 통풍", VENT, prefs.showDriverVent(), new OnToggle() {
+            public void on(boolean v) { prefs.setShowDriverVent(v); refreshOverlay(); } });
+        chip(f, "조수석 열선", HEAT, prefs.showPassHeat(), new OnToggle() {
+            public void on(boolean v) { prefs.setShowPassHeat(v); refreshOverlay(); } });
+        chip(f, "조수석 통풍", VENT, prefs.showPassVent(), new OnToggle() {
+            public void on(boolean v) { prefs.setShowPassVent(v); refreshOverlay(); } });
+        chip(f, "핸들 열선", WHEEL, prefs.showWheel(), new OnToggle() {
+            public void on(boolean v) { prefs.setShowWheel(v); refreshOverlay(); } });
+        group("뒷좌석");
+        FlowLayout r = chips();
+        chip(r, "뒤 왼쪽 열선", HEAT, prefs.showRearLeft(), new OnToggle() {
+            public void on(boolean v) { prefs.setShowRearLeft(v); refreshOverlay(); } });
+        chip(r, "뒤 오른쪽 열선", HEAT, prefs.showRearRight(), new OnToggle() {
+            public void on(boolean v) { prefs.setShowRearRight(v); refreshOverlay(); } });
+        LinearLayout c = card();
+        row(c, "글자 라벨", "끄면 아이콘만", toggle(prefs.showLabels(), new OnToggle() {
+            public void on(boolean v) { prefs.setShowLabels(v); refreshOverlay(); } }));
+        row(c, "열선이 먼저", "세로: 위 · 가로: 왼쪽", toggle(prefs.heatFirst(), new OnToggle() {
+            public void on(boolean v) { prefs.setHeatFirst(v); refreshOverlay(); } }));
+    }
 
-        autoSection();
+    private void pageAuto() {
+        head("자동", "시동 걸 때 켜고, 시간이 지나면 낮춥니다");
+        LinearLayout c = card();
+        String last = prefs.autoLast();
+        row(c, "자동 시트 (외기 온도)", "최근: " + (last.length() == 0 ? "아직 없음" : last),
+                toggle(prefs.autoOn(), new OnToggle() {
+                    public void on(boolean v) { prefs.setAutoOn(v); syncService(); } }));
+        LinearLayout cold = hbox();
+        cold.addView(tempStepper(true));
+        cold.addView(seg(new String[] { "끔", "1", "2", "3" }, new String[] { "0", "1", "2", "3" },
+                String.valueOf(prefs.autoColdLevel()), new Pick() {
+                    public void on(String v) { prefs.setAutoColdLevel(Integer.parseInt(v)); } }));
+        row(c, "추울 때 · 열선", null, cold);
+        row(c, "핸들 열선도 켜기", "추울 때", toggle(prefs.autoColdWheel(), new OnToggle() {
+            public void on(boolean v) { prefs.setAutoColdWheel(v); } }));
+        LinearLayout hot = hbox();
+        hot.addView(tempStepper(false));
+        hot.addView(seg(new String[] { "끔", "1", "2", "3" }, new String[] { "0", "1", "2", "3" },
+                String.valueOf(prefs.autoHotLevel()), new Pick() {
+                    public void on(String v) { prefs.setAutoHotLevel(Integer.parseInt(v)); } }));
+        row(c, "더울 때 · 통풍", null, hot);
+        row(c, "조수석도 같이", "끄면 운전석만", toggle(prefs.autoPassenger(), new OnToggle() {
+            public void on(boolean v) { prefs.setAutoPassenger(v); } }));
 
-        section("배치");
-        segment(new String[] { "좌우 분리", "통합 좌하단", "통합 우하단", "통합 하단중앙" },
-                new String[] { Prefs.L_SPLIT, Prefs.L_BL, Prefs.L_BR, Prefs.L_BC },
-                prefs.layout(), new Pick() {
-                    public void on(String v) { prefs.setLayout(v); refreshOverlay(); render(); }
-                });
+        group("자동 단계 낮추기");
+        LinearLayout t = card();
+        timerRow(t, "3단 → 2단", "t32", prefs.timer32On());
+        timerRow(t, "2단 → 1단", "t21", prefs.timer21On());
+        timerRow(t, "핸들 열선 끄기", "woff", prefs.wheelOffOn());
+        hint("열선·통풍 모두 적용. 직접 단계를 바꾸면 그때부터 다시 셉니다. 뒷좌석은 «강 → 약» 에 3단 → 2단 설정을 씁니다.");
+    }
 
-        section("버튼 방향");
-        segment(new String[] { "세로로 쌓기", "가로로 늘어놓기" }, new String[] { "v", "h" },
+    private void pageLook() {
+        head("모양", "오른쪽 미리보기에 바로 반영됩니다");
+        LinearLayout c = card();
+        row(c, "배치", null, seg(new String[] { "좌우 분리", "좌하단", "우하단", "하단중앙" },
+                new String[] { Prefs.L_SPLIT, Prefs.L_BL, Prefs.L_BR, Prefs.L_BC }, prefs.layout(), new Pick() {
+                    public void on(String v) { prefs.setLayout(v); refreshOverlay(); } }));
+        row(c, "방향", null, seg(new String[] { "세로", "가로" }, new String[] { "v", "h" },
                 prefs.horizontal() ? "h" : "v", new Pick() {
-                    public void on(String v) { prefs.setHorizontal("h".equals(v)); refreshOverlay(); }
-                });
-
-        section("크기");
-        segment(new String[] { "아주 작게", "작게", "보통", "크게" },
+                    public void on(String v) { prefs.setHorizontal("h".equals(v)); refreshOverlay(); } }));
+        row(c, "크기", null, seg(new String[] { "아주 작게", "작게", "보통", "크게" },
                 new String[] { String.valueOf(Prefs.XSMALL), String.valueOf(Prefs.SMALL),
                                String.valueOf(Prefs.MEDIUM), String.valueOf(Prefs.LARGE) },
                 String.valueOf(prefs.size()), new Pick() {
-                    public void on(String v) { prefs.setSize(Integer.parseInt(v)); refreshOverlay(); }
-                });
-
-        section("테마");
-        segment(Theme.LABELS, Theme.ALL, prefs.theme(), new Pick() {
-            public void on(String v) { prefs.setTheme(v); refreshOverlay(); }
-        });
-
-        section("주간 · 야간");
-        segment(new String[] { "항상 다크", "항상 라이트", "차 설정 따라가기" },
+                    public void on(String v) { prefs.setSize(Integer.parseInt(v)); refreshOverlay(); } }));
+        row(c, "테마", null, seg(Theme.LABELS, Theme.ALL, prefs.theme(), new Pick() {
+            public void on(String v) { prefs.setTheme(v); refreshOverlay(); } }));
+        row(c, "주간 · 야간", null, seg(new String[] { "항상 다크", "항상 라이트", "차 설정" },
                 new String[] { "dark", "light", "auto" }, prefs.dayNight(), new Pick() {
-                    public void on(String v) { prefs.setDayNight(v); refreshOverlay(); }
-                });
+                    public void on(String v) { prefs.setDayNight(v); refreshOverlay(); } }));
+    }
 
-        section("위치 조정 · " + screenLabel(editScreen));
-        hint("화면마다 따로 저장됩니다. 조정할 화면은 오른쪽 미리보기 위에서 고르세요.\n"
-           + "지도 위에서 옮기려면 버튼 묶음을 2초 꾹 누르세요 — 파란 테두리가 뜨면 끌어서 옮기고, ✕ 를 누르면 고정됩니다.");
-
+    private void pagePosition() {
+        head("위치 · " + screenLabel(editScreen), "지도 위에서 2초 꾹 눌러 옮길 수도 있습니다 (파란 테두리 → ✕ 로 고정)");
+        hint("화면마다 따로 저장됩니다. 조정할 화면은 오른쪽 미리보기 위에서 고르세요.");
+        LinearLayout c = card();
         if (Prefs.L_SPLIT.equals(prefs.layout())) {
-            if (prefs.anyLeft())
-                nudgeGroup("왼쪽 묶음", "L");
-            if (prefs.anyRight()) nudgeGroup("오른쪽 묶음", "R");
+            if (prefs.anyLeft())  nudgeRow(c, "왼쪽 묶음", "L");
+            if (prefs.anyRight()) nudgeRow(c, "오른쪽 묶음", "R");
         } else {
-            nudgeGroup("위젯", "U");
+            nudgeRow(c, "위젯", "U");
         }
-        if (prefs.showBattery()) nudgeGroup("12V 배터리", "B");
+        if (prefs.showBattery()) nudgeRow(c, "12V 배터리", "B");
+        LinearLayout c2 = card();
+        LinearLayout reset = hbox();
+        reset.addView(smallBtn("이 화면", new View.OnClickListener() {
+            public void onClick(View v) { prefs.resetOffsets(editScreen); refreshOverlay(); render(); } }));
+        reset.addView(smallBtn("모든 화면", new View.OnClickListener() {
+            public void onClick(View v) { prefs.resetAllOffsets(); refreshOverlay(); render(); } }));
+        row(c2, "기본 위치로", null, reset);
+    }
 
-        space(8);
-        LinearLayout resets = row();
-        resets.addView(btn("이 화면 기본 위치로", new View.OnClickListener() {
-            public void onClick(View v) { prefs.resetOffsets(editScreen); refreshOverlay(); render(); }
-        }));
-        resets.addView(btn("모든 화면 기본 위치로", new View.OnClickListener() {
-            public void onClick(View v) { prefs.resetAllOffsets(); refreshOverlay(); render(); }
-        }));
-        root.addView(resets);
+    private void pageCar() {
+        head("차량 상태", "값이 제대로 들어오는지 확인합니다");
+        LinearLayout c = card();
+        LinearLayout tools = hbox();
+        tools.addView(smallBtn("읽기", new View.OnClickListener() {
+            public void onClick(View v) { testRead(); } }));
+        row(c, "차량 상태 읽기", "HMG-API 에서 지금 값을 읽어 옵니다", tools);
+        status = new TextView(this);
+        status.setTextColor(DIM);
+        status.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        status.setLineSpacing(dp(3), 1f);
+        status.setText("「읽기」를 누르세요.");
+        status.setPadding(dp(20), dp(4), dp(20), dp(14));
+        c.addView(status);
 
-        section("화면 알아보기");
-        hint("카플레이를 띄운 채 이 화면을 열고, 진단 표시에 나온 이름이 틀리면 여기서 지정하세요.\n"
-           + "지정한 내용은 위젯이 바로 따릅니다.");
-        LinearLayout assign = row();
-        assign.addView(btn("지정 모두 지우기", new View.OnClickListener() {
-            public void onClick(View v) { prefs.clearScreenAssignments(); refreshOverlay(); }
-        }));
-        root.addView(assign);
-
-        space(20);
+        LinearLayout c2 = card();
+        LinearLayout redraw = hbox();
+        redraw.addView(smallBtn("다시 그리기", new View.OnClickListener() {
+            public void onClick(View v) { refreshOverlay(); } }));
+        row(c2, "위젯 다시 그리기", null, redraw);
+        LinearLayout clear = hbox();
+        clear.addView(smallBtn("지우기", new View.OnClickListener() {
+            public void onClick(View v) { prefs.clearScreenAssignments(); refreshOverlay(); } }));
+        row(c2, "화면 지정 지우기", "진단 표시의 화면 이름이 틀려 지정했던 것을 지웁니다", clear);
         hint("차량 제어는 HMG-API 의 심사된 명령(seat_heat · seat_vent · wheel_heat)만 씁니다.\n"
            + "로그를 뒤지지 않고, 차량 네트워크에 직접 쓰지 않습니다.");
-        space(24);
     }
 
-    // ── 조각들 ──────────────────────────────────────────────────────────────
+    // ── 부품: 제목 · 카드 · 줄 ──────────────────────────────────────────────
 
-    private interface Pick { void on(String value); }
-
-    private int dp(float v) {
-        return Math.round(v * getResources().getDisplayMetrics().density);
-    }
-
-    private void title(String s) {
+    private void head(String title, String sub) {
         TextView t = new TextView(this);
-        t.setText(s);
+        t.setText(title);
         t.setTextColor(Color.WHITE);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
-        t.setTypeface(null, android.graphics.Typeface.BOLD);
-        t.setPadding(0, 0, 0, dp(10));
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f);
+        t.setTypeface(null, Typeface.BOLD);
         root.addView(t);
+        TextView s = new TextView(this);
+        s.setText(sub);
+        s.setTextColor(DIM);
+        s.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        s.setPadding(0, dp(2), 0, dp(14));
+        root.addView(s);
     }
 
-    private void section(String s) {
-        space(16);
+    private void group(String s) {
         TextView t = new TextView(this);
         t.setText(s);
         t.setTextColor(DIM);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        t.setTypeface(null, android.graphics.Typeface.BOLD);
-        t.setPadding(0, 0, 0, dp(6));
+        t.setTypeface(null, Typeface.BOLD);
+        t.setPadding(dp(4), dp(4), 0, dp(6));
         root.addView(t);
     }
 
@@ -232,101 +314,201 @@ public class MainActivity extends Activity {
         TextView t = new TextView(this);
         t.setText(s);
         t.setTextColor(0xFF647182);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
-        t.setPadding(0, 0, 0, dp(6));
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        t.setPadding(dp(4), 0, dp(4), dp(12));
         root.addView(t);
     }
 
-    private void space(int h) {
-        View v = new View(this);
-        v.setLayoutParams(new LinearLayout.LayoutParams(1, dp(h)));
-        root.addView(v);
+    private LinearLayout card() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackgroundDrawable(round(CARD, 14, LINE));
+        c.setPadding(0, dp(2), 0, dp(2));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, 0, dp(12));
+        root.addView(c, lp);
+        return c;
     }
 
-    private LinearLayout row() {
+    /** 카드 안 한 줄: [제목 / 설명]          [오른쪽 컨트롤]. 줄 사이에는 가는 선. */
+    private LinearLayout row(LinearLayout card, String title, String desc, View control) {
+        if (card.getChildCount() > 0) {
+            View line = new View(this);
+            line.setBackgroundColor(LINE);
+            card.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        }
+        LinearLayout r = hbox();
+        r.setMinimumHeight(dp(56));
+        r.setPadding(dp(18), dp(10), dp(14), dp(10));
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(this);
+        t.setText(title);
+        t.setTextColor(TXT);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        t.setTypeface(null, Typeface.BOLD);
+        texts.addView(t);
+        if (desc != null) {
+            TextView d = new TextView(this);
+            d.setText(desc);
+            d.setTextColor(DIM);
+            d.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            d.setPadding(0, dp(2), 0, 0);
+            texts.addView(d);
+        }
+        r.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (control != null) r.addView(control);
+        card.addView(r);
+        return r;
+    }
+
+    private LinearLayout hbox() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.HORIZONTAL);
+        l.setGravity(Gravity.CENTER_VERTICAL);
         return l;
     }
 
-    private Button btn(String label, View.OnClickListener l) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setTextColor(TXT);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        b.setAllCaps(false);
+    private GradientDrawable round(int color, int radiusDp, int stroke) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0xFF1A212A);
-        g.setStroke(dp(1), LINE);
-        g.setCornerRadius(dp(8));
-        b.setBackgroundDrawable(g);
+        g.setColor(color);
+        g.setCornerRadius(dp(radiusDp));
+        if (stroke != 0) g.setStroke(dp(1), stroke);
+        return g;
+    }
+
+    private TextView smallBtn(String label, View.OnClickListener l) {
+        TextView b = new TextView(this);
+        b.setText(label);
+        b.setTextColor(0xFFCFD8E3);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        b.setTypeface(null, Typeface.BOLD);
+        b.setGravity(Gravity.CENTER);
+        b.setMinWidth(dp(40));
+        b.setBackgroundDrawable(round(0xFF1F2832, 10, 0));
+        b.setPadding(dp(12), dp(9), dp(12), dp(9));
         b.setOnClickListener(l);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        lp.setMargins(dp(3), dp(3), dp(3), dp(3));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(4), 0, 0, 0);
         b.setLayoutParams(lp);
         return b;
     }
 
-    private void check(String label, boolean value, CompoundButton.OnCheckedChangeListener l) {
-        CheckBox c = new CheckBox(this);
-        c.setText(label);
-        c.setTextColor(TXT);
-        c.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        c.setChecked(value);
-        c.setOnCheckedChangeListener(l);
-        root.addView(c);
+    // ── 부품: 토글 ──────────────────────────────────────────────────────────
+
+    private interface OnToggle { void on(boolean v); }
+
+    private View toggle(boolean value, final OnToggle cb) {
+        final Toggle t = new Toggle(this, value);
+        t.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { t.set(!t.on); cb.on(t.on); }
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(52), dp(30));
+        lp.setMargins(dp(10), 0, 0, 0);
+        t.setLayoutParams(lp);
+        return t;
     }
 
-    /** 바꾸면 저장하고 위젯을 다시 그리게 하는 공통 처리. */
-    private CompoundButton.OnCheckedChangeListener set(final String what) {
-        return new CompoundButton.OnCheckedChangeListener() {
-            public void onCheckedChanged(CompoundButton b, boolean v) {
-                if ("dh".equals(what))             prefs.setShowDriverHeat(v);
-                else if ("dv".equals(what))        prefs.setShowDriverVent(v);
-                else if ("ph".equals(what))        prefs.setShowPassHeat(v);
-                else if ("pv".equals(what))        prefs.setShowPassVent(v);
-                else if ("rl".equals(what))        prefs.setShowRearLeft(v);
-                else if ("rr".equals(what))        prefs.setShowRearRight(v);
-                else if ("wheel".equals(what))     prefs.setShowWheel(v);
-                else if ("battery".equals(what))   prefs.setShowBattery(v);
-                else if ("labels".equals(what))    prefs.setShowLabels(v);
-                else if ("heatfirst".equals(what)) prefs.setHeatFirst(v);
-                else if ("diag".equals(what))      prefs.setDiagnostic(v);
-                refreshOverlay();
-                if (!"labels".equals(what) && !"diag".equals(what) && !"heatfirst".equals(what)) {
-                    render();                       // 위치 조정 묶음이 바뀝니다
+    /** 켜고 끄는 스위치. 켜지면 파란 바탕에 흰 동그라미가 오른쪽으로. */
+    private static final class Toggle extends View {
+        boolean on;
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        Toggle(Context c, boolean on) { super(c); this.on = on; setClickable(true); }
+        void set(boolean v) { on = v; invalidate(); }
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), h = getHeight(), rad = h / 2f;
+            p.setColor(on ? ACCENT : 0xFF3A4552);
+            r.set(0, 0, w, h);
+            c.drawRoundRect(r, rad, rad, p);
+            p.setColor(Color.WHITE);
+            float cr = rad - h * 0.1f;
+            c.drawCircle(on ? w - rad : rad, rad, cr, p);
+        }
+    }
+
+    // ── 부품: 칩 ────────────────────────────────────────────────────────────
+
+    private FlowLayout chips() {
+        FlowLayout f = new FlowLayout(this, dp(8));
+        f.setPadding(dp(14), dp(12), dp(14), dp(12));
+        LinearLayout c = card();
+        c.addView(f);
+        return f;
+    }
+
+    /** 누르면 켜지는 칩. dot 이 0 이 아니면 앞에 색 점 (열선·통풍·핸들 구분). */
+    private void chip(FlowLayout parent, String label, final int dot, boolean value, final OnToggle cb) {
+        final TextView t = new TextView(this) {
+            final Paint pp = new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas c) {
+                super.onDraw(c);
+                if (dot != 0) {
+                    pp.setColor(dot);
+                    c.drawCircle(dp(15), getHeight() / 2f, dp(4.5f), pp);
                 }
             }
         };
+        t.setText(label);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        t.setTypeface(null, Typeface.BOLD);
+        t.setPadding(dot != 0 ? dp(27) : dp(14), dp(10), dp(14), dp(10));
+        final boolean[] on = { value };
+        styleChip(t, on[0]);
+        t.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { on[0] = !on[0]; styleChip(t, on[0]); cb.on(on[0]); }
+        });
+        parent.addView(t);
     }
 
-    /** 한 줄에 셋씩 놓는 체크박스. label 이 비면 자리만 차지합니다. */
-    private View check2(String label, boolean value, CompoundButton.OnCheckedChangeListener l) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        if (l == null) {
-            View v = new View(this);
-            v.setLayoutParams(lp);
-            return v;
+    private void styleChip(TextView t, boolean on) {
+        t.setTextColor(on ? Color.WHITE : DIM);
+        int l = t.getPaddingLeft(), tp = t.getPaddingTop(), rr = t.getPaddingRight(), b = t.getPaddingBottom();
+        t.setBackgroundDrawable(on ? round(0xFF1B3045, 11, 0xFF3B8FD0) : round(0xFF1D2630, 11, 0));
+        t.setPadding(l, tp, rr, b);
+    }
+
+    /** 칩을 줄 바꿈하며 늘어놓는 간단한 레이아웃 (안드로이드 4.4 에는 없음). */
+    private static final class FlowLayout extends ViewGroup {
+        private final int gap;
+        FlowLayout(Context c, int gap) { super(c); this.gap = gap; }
+        @Override protected void onMeasure(int ws, int hs) {
+            int maxW = MeasureSpec.getSize(ws) - getPaddingLeft() - getPaddingRight();
+            int x = 0, y = 0, lineH = 0;
+            int any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            for (int i = 0; i < getChildCount(); i++) {
+                View v = getChildAt(i);
+                v.measure(any, any);
+                if (x > 0 && x + v.getMeasuredWidth() > maxW) { x = 0; y += lineH + gap; lineH = 0; }
+                x += v.getMeasuredWidth() + gap;
+                lineH = Math.max(lineH, v.getMeasuredHeight());
+            }
+            setMeasuredDimension(MeasureSpec.getSize(ws), y + lineH + getPaddingTop() + getPaddingBottom());
         }
-        CheckBox c = new CheckBox(this);
-        c.setText(label);
-        c.setTextColor(TXT);
-        c.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        c.setChecked(value);
-        c.setOnCheckedChangeListener(l);
-        c.setLayoutParams(lp);
-        return c;
+        @Override protected void onLayout(boolean ch, int l, int t, int r, int b) {
+            int maxW = r - l - getPaddingLeft() - getPaddingRight();
+            int x = 0, y = 0, lineH = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View v = getChildAt(i);
+                int w = v.getMeasuredWidth(), h = v.getMeasuredHeight();
+                if (x > 0 && x + w > maxW) { x = 0; y += lineH + gap; lineH = 0; }
+                v.layout(getPaddingLeft() + x, getPaddingTop() + y, getPaddingLeft() + x + w, getPaddingTop() + y + h);
+                x += w + gap;
+                lineH = Math.max(lineH, h);
+            }
+        }
     }
 
-    private void segment(String[] labels, final String[] values, String current, final Pick pick) {
-        LinearLayout l = row();
-        GradientDrawable bgd = new GradientDrawable();
-        bgd.setColor(CARD);
-        bgd.setCornerRadius(dp(9));
-        l.setBackgroundDrawable(bgd);
-        l.setPadding(dp(4), dp(4), dp(4), dp(4));
+    // ── 부품: 세그먼트 ──────────────────────────────────────────────────────
+
+    private interface Pick { void on(String value); }
+
+    private LinearLayout seg(String[] labels, final String[] values, String current, final Pick pick) {
+        LinearLayout l = hbox();
+        l.setBackgroundDrawable(round(SEGBG, 10, 0));
+        l.setPadding(dp(3), dp(3), dp(3), dp(3));
         final TextView[] items = new TextView[labels.length];
         for (int i = 0; i < labels.length; i++) {
             final String v = values[i];
@@ -335,56 +517,107 @@ public class MainActivity extends Activity {
             t.setText(labels[i]);
             t.setGravity(Gravity.CENTER);
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-            markSegment(t, v.equals(current));
+            t.setTypeface(null, Typeface.BOLD);
+            markSeg(t, v.equals(current));
             t.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View x) {
-                    // 누른 칸으로 선택 표시를 바로 옮깁니다 (전에는 처음 값에 그대로 남아 있었음)
-                    for (TextView o : items) markSegment(o, o == t);
+                    for (TextView o : items) markSeg(o, o == t);   // 누른 칸으로 선택 표시를 바로 옮김
                     pick.on(v);
                 }
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
-                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.setMargins(dp(2), 0, dp(2), 0);
-            l.addView(t, lp);
+            l.addView(t);
         }
-        root.addView(l);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(8), 0, 0, 0);
+        l.setLayoutParams(lp);
+        return l;
     }
 
-    private void markSegment(TextView t, boolean sel) {
+    private void markSeg(TextView t, boolean sel) {
         t.setTextColor(sel ? Color.WHITE : DIM);
-        if (sel) {
-            GradientDrawable g = new GradientDrawable();
-            g.setColor(ON);
-            g.setStroke(dp(1), 0x4D2BB3FF);
-            g.setCornerRadius(dp(7));
-            t.setBackgroundDrawable(g);
-        } else {
-            t.setBackgroundDrawable(null);
-        }
-        t.setPadding(dp(6), dp(9), dp(6), dp(9));
+        t.setBackgroundDrawable(sel ? round(ON, 8, 0) : null);
+        t.setPadding(dp(11), dp(8), dp(11), dp(8));
     }
 
-    /** 한 묶음의 가로·세로를 4px 씩 미는 줄. */
-    private void nudgeGroup(String label, final String group) {
-        space(10);
-        TextView t = new TextView(this);
-        t.setText(label + "   가로 " + prefs.offsetX(editScreen, group)
-                + ",  세로 " + prefs.offsetY(editScreen, group));
-        t.setTextColor(TXT);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        root.addView(t);
+    // ── 부품: 숫자 조절 ─────────────────────────────────────────────────────
 
-        LinearLayout l = row();
+    /** [−] 5°C 이하 [+]. 추운 쪽은 더운 쪽보다 항상 낮게 둡니다. */
+    private View tempStepper(final boolean cold) {
+        LinearLayout l = hbox();
+        final TextView value = new TextView(this);
+        value.setTextColor(cold ? 0xFFFF7A6B : 0xFF5CC4FF);
+        value.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        value.setTypeface(null, Typeface.BOLD);
+        value.setGravity(Gravity.CENTER);
+        value.setMinWidth(dp(78));
+        final String suffix = cold ? " 이하" : " 이상";
+        value.setText((cold ? prefs.autoColdC() : prefs.autoHotC()) + "°C" + suffix);
+        l.addView(smallBtn("−", new View.OnClickListener() {
+            public void onClick(View v) { stepTemp(cold, -1); value.setText((cold ? prefs.autoColdC() : prefs.autoHotC()) + "°C" + suffix); } }));
+        l.addView(value);
+        l.addView(smallBtn("+", new View.OnClickListener() {
+            public void onClick(View v) { stepTemp(cold, 1); value.setText((cold ? prefs.autoColdC() : prefs.autoHotC()) + "°C" + suffix); } }));
+        return l;
+    }
+
+    private void stepTemp(boolean cold, int d) {
+        if (cold) prefs.setAutoColdC(Math.max(-20, Math.min(prefs.autoHotC() - 1, prefs.autoColdC() + d)));
+        else      prefs.setAutoHotC(Math.min(40, Math.max(prefs.autoColdC() + 1, prefs.autoHotC() + d)));
+    }
+
+    /** 타이머 한 줄: 이름   [−] 20분 뒤 [+]   [토글]   (5~60분, 5분 단위) */
+    private void timerRow(LinearLayout card, String label, final String key, boolean on) {
+        LinearLayout l = hbox();
+        final TextView value = new TextView(this);
+        value.setTextColor(TXT);
+        value.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        value.setTypeface(null, Typeface.BOLD);
+        value.setGravity(Gravity.CENTER);
+        value.setMinWidth(dp(70));
+        value.setText(minOf(key) + "분 뒤");
+        l.addView(smallBtn("−", new View.OnClickListener() {
+            public void onClick(View v) { value.setText(stepMin(key, -5) + "분 뒤"); } }));
+        l.addView(value);
+        l.addView(smallBtn("+", new View.OnClickListener() {
+            public void onClick(View v) { value.setText(stepMin(key, 5) + "분 뒤"); } }));
+        l.addView(toggle(on, new OnToggle() {
+            public void on(boolean v) {
+                if ("t32".equals(key)) prefs.setTimer32On(v);
+                else if ("t21".equals(key)) prefs.setTimer21On(v);
+                else prefs.setWheelOffOn(v);
+                syncService();
+            }
+        }));
+        row(card, label, null, l);
+    }
+
+    private int minOf(String key) {
+        return "t32".equals(key) ? prefs.timer32Min() : "t21".equals(key) ? prefs.timer21Min() : prefs.wheelOffMin();
+    }
+
+    private int stepMin(String key, int d) {
+        int v = Math.max(5, Math.min(60, minOf(key) + d));
+        if ("t32".equals(key)) prefs.setTimer32Min(v);
+        else if ("t21".equals(key)) prefs.setTimer21Min(v);
+        else prefs.setWheelOffMin(v);
+        return v;
+    }
+
+    // ── 위치 ────────────────────────────────────────────────────────────────
+
+    /** 한 묶음: 이름 (가로·세로 값)      [◀][▶][▲][▼]  — 4 칸씩 밉니다. */
+    private void nudgeRow(LinearLayout card, String label, final String group) {
+        LinearLayout l = hbox();
         l.addView(nudge("◀", group, -4, 0));
         l.addView(nudge("▶", group, 4, 0));
         l.addView(nudge("▲", group, 0, -4));
         l.addView(nudge("▼", group, 0, 4));
-        root.addView(l);
+        row(card, label, "가로 " + prefs.offsetX(editScreen, group) + " · 세로 " + prefs.offsetY(editScreen, group), l);
     }
 
-    private Button nudge(String label, final String group, final int dx, final int dy) {
-        return btn(label, new View.OnClickListener() {
+    private View nudge(String label, final String group, final int dx, final int dy) {
+        return smallBtn(label, new View.OnClickListener() {
             public void onClick(View v) {
                 // 저장값은 붙은 가장자리에서 안쪽으로 셉니다. 오른쪽·아래에 붙은 묶음은
                 // 부호를 뒤집어야 ▶ 가 화면에서 오른쪽, ▼ 가 아래로 갑니다.
@@ -400,6 +633,10 @@ public class MainActivity extends Activity {
 
     // ── 동작 ────────────────────────────────────────────────────────────────
 
+    private int dp(float v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
     private void refreshOverlay() {
         updatePreview();
         Intent i = new Intent(this, OverlayService.class);
@@ -407,93 +644,42 @@ public class MainActivity extends Activity {
         try { startService(i); } catch (Exception ignored) {}
     }
 
-    // ── 자동 시트 ───────────────────────────────────────────────────────────
-
-    private void autoSection() {
-        section("자동 시트 (외기 온도)");
-        check("자동 시트 켜기", prefs.autoOn(), new CompoundButton.OnCheckedChangeListener() {
-            public void onCheckedChanged(CompoundButton b, boolean v) {
-                prefs.setAutoOn(v);
-                syncService();
-            }
-        });
-        hint("시동을 걸 때 외기 온도를 한 번 보고 켭니다. 온도가 늦게 들어오면 기다렸다가(최대 5분) 판단합니다.\n"
-           + "이미 켜진 좌석은 그대로 두고, 주행 중에는 다시 건드리지 않습니다. 위젯을 꺼도 동작합니다.");
-        String last = prefs.autoLast();
-        hint("최근 자동 동작: " + (last.length() == 0 ? "아직 없음" : last));
-
-        stepper("추울 때 — 외기", " 이하", true);
-        segment(new String[] { "열선 끔", "1단", "2단", "3단" }, new String[] { "0", "1", "2", "3" },
-                String.valueOf(prefs.autoColdLevel()), new Pick() {
-                    public void on(String v) { prefs.setAutoColdLevel(Integer.parseInt(v)); }
-                });
-        check("핸들 열선도 켜기", prefs.autoColdWheel(), new CompoundButton.OnCheckedChangeListener() {
-            public void onCheckedChanged(CompoundButton b, boolean v) { prefs.setAutoColdWheel(v); }
-        });
-
-        stepper("더울 때 — 외기", " 이상", false);
-        segment(new String[] { "통풍 끔", "1단", "2단", "3단" }, new String[] { "0", "1", "2", "3" },
-                String.valueOf(prefs.autoHotLevel()), new Pick() {
-                    public void on(String v) { prefs.setAutoHotLevel(Integer.parseInt(v)); }
-                });
-
-        check("조수석도 같이 (끄면 운전석만)", prefs.autoPassenger(), new CompoundButton.OnCheckedChangeListener() {
-            public void onCheckedChanged(CompoundButton b, boolean v) { prefs.setAutoPassenger(v); }
-        });
-    }
-
-    /** 기준 온도 한 줄: [이름]  [−]  5°C 이하  [+]. 추운 쪽은 더운 쪽보다 항상 낮게 둡니다. */
-    private void stepper(String label, final String suffix, final boolean cold) {
-        space(6);
-        LinearLayout l = row();
-        l.setGravity(Gravity.CENTER_VERTICAL);
-        TextView name = new TextView(this);
-        name.setText(label);
-        name.setTextColor(TXT);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        l.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f));
-
-        final TextView value = new TextView(this);
-        value.setTextColor(cold ? 0xFFFF7A6B : 0xFF5CC4FF);
-        value.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
-        value.setTypeface(null, android.graphics.Typeface.BOLD);
-        value.setGravity(Gravity.CENTER);
-        value.setText((cold ? prefs.autoColdC() : prefs.autoHotC()) + "°C" + suffix);
-
-        View.OnClickListener minus = new View.OnClickListener() {
-            public void onClick(View v) { stepBy(cold, -1); value.setText((cold ? prefs.autoColdC() : prefs.autoHotC()) + "°C" + suffix); }
-        };
-        View.OnClickListener plus = new View.OnClickListener() {
-            public void onClick(View v) { stepBy(cold, 1); value.setText((cold ? prefs.autoColdC() : prefs.autoHotC()) + "°C" + suffix); }
-        };
-        l.addView(btn("−", minus));
-        l.addView(value, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.4f));
-        l.addView(btn("+", plus));
-        root.addView(l);
-    }
-
-    private void stepBy(boolean cold, int d) {
-        if (cold) prefs.setAutoColdC(Math.max(-20, Math.min(prefs.autoHotC() - 1, prefs.autoColdC() + d)));
-        else      prefs.setAutoHotC(Math.min(40, Math.max(prefs.autoColdC() + 1, prefs.autoHotC() + d)));
-    }
-
-    /** 위젯·자동 시트 중 하나라도 켜져 있으면 서비스를 띄우고, 둘 다 꺼지면 내립니다. */
+    /** 위젯·자동 시트·자동 단계 낮추기 중 하나라도 켜져 있으면 서비스를 띄우고, 다 꺼지면 내립니다. */
     private void syncService() {
         Intent i = new Intent(this, OverlayService.class);
         if (prefs.serviceNeeded()) { startService(i); refreshOverlay(); }
         else stopService(i);
     }
 
+    /** 차량 값이 실제로 들어오는지 확인합니다. 실패하면 그 이유가 그대로 나옵니다. */
+    private void testRead() {
+        if (status == null) return;
+        status.setText("읽는 중…");
+        new Thread(new Runnable() {
+            public void run() {
+                final Api.Snapshot s = Api.read(true, true, true, true);
+                final int bat = Api.battery12v();
+                ui.post(new Runnable() {
+                    public void run() {
+                        if (status == null) return;
+                        status.setText(s.diag.replace("  ", "\n") + "\nbattery12v.soc=" + (bat < 0 ? "-" : bat + "%"));
+                        status.setTextColor(s.error == null ? ACCENT : 0xFFFF9E8C);
+                    }
+                });
+            }
+        }).start();
+    }
+
     // ── 미리보기 ────────────────────────────────────────────────────────────
 
-    /** 오른쪽에 늘 떠 있는 미리보기: 줄인 헤드유닛 화면 + 아래에 화면 고르기. */
+    /** 오른쪽에 늘 떠 있는 미리보기: 위에 화면 고르기, 아래에 줄인 헤드유닛 화면. */
     private View previewBar() {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.VERTICAL);
         bar.setBackgroundColor(0xFF0A0E13);
         bar.setGravity(Gravity.CENTER_HORIZONTAL);
-        int p = dp(12);
-        bar.setPadding(p, p, p, p);
+        int p = dp(14);
+        bar.setPadding(p, dp(16), p, p);
 
         screenTabs = new LinearLayout(this);
         screenTabs.setOrientation(LinearLayout.VERTICAL);
@@ -503,7 +689,7 @@ public class MainActivity extends Activity {
         preview = new PreviewScreen(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, dp(8), 0, 0);
+        lp.setMargins(0, dp(10), 0, 0);
         bar.addView(preview, lp);
         return bar;
     }
@@ -516,42 +702,31 @@ public class MainActivity extends Activity {
         TextView cap = new TextView(this);
         cap.setText("미리보기 · " + Theme.labelOf(prefs.theme()) + " 테마");
         cap.setTextColor(DIM);
-        cap.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        cap.setTypeface(null, android.graphics.Typeface.BOLD);
-        cap.setPadding(dp(4), 0, 0, dp(6));
+        cap.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        cap.setTypeface(null, Typeface.BOLD);
+        cap.setPadding(dp(4), 0, 0, dp(8));
         screenTabs.addView(cap);
-        LinearLayout tabs = new LinearLayout(this);
-        tabs.setOrientation(LinearLayout.HORIZONTAL);
-        GradientDrawable tbg = new GradientDrawable();
-        tbg.setColor(CARD);
-        tbg.setCornerRadius(dp(9));
-        tabs.setBackgroundDrawable(tbg);
-        tabs.setPadding(dp(4), dp(4), dp(4), dp(4));
-        screenTabs.addView(tabs);
+        LinearLayout tabs = hbox();
         String[] ids = { Prefs.S_NAV, Prefs.S_CARPLAY, Prefs.S_AA, Prefs.S_OTHER };
         for (final String id : ids) {
             TextView t = new TextView(this);
-            t.setText(screenLabel(id) + (prefs.showOn(id) ? "" : "  · 숨김"));
+            t.setText(screenLabel(id) + (prefs.showOn(id) ? "" : " · 숨김"));
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            t.setTypeface(null, Typeface.BOLD);
             boolean sel = id.equals(editScreen);
             t.setTextColor(sel ? Color.WHITE : DIM);
-            if (sel) {
-                GradientDrawable g = new GradientDrawable();
-                g.setColor(ON);
-                g.setStroke(dp(1), 0x4D2BB3FF);
-                g.setCornerRadius(dp(7));
-                t.setBackgroundDrawable(g);
-            }
+            t.setBackgroundDrawable(round(sel ? 0xFF1B2734 : 0xFF141B23, 10, 0));
             t.setGravity(Gravity.CENTER);
-            t.setPadding(dp(4), dp(8), dp(4), dp(8));
+            t.setPadding(dp(4), dp(9), dp(4), dp(9));
             t.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) { editScreen = id; render(); updatePreview(); }
+                public void onClick(View v) { editScreen = id; updatePreview(); if (T_POS.equals(tab)) render(); }
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.setMargins(dp(2), 0, dp(2), 0);
+            lp.setMargins(dp(3), 0, dp(3), 0);
             tabs.addView(t, lp);
         }
+        screenTabs.addView(tabs);
     }
 
     private static String screenLabel(String id) {
@@ -559,21 +734,5 @@ public class MainActivity extends Activity {
         if (Prefs.S_AA.equals(id))      return "안드로이드 오토";
         if (Prefs.S_OTHER.equals(id))   return "그 외 앱";
         return "순정 내비";
-    }
-
-    /** 차량 값이 실제로 들어오는지 확인합니다. 실패하면 그 이유가 그대로 나옵니다. */
-    private void testRead() {
-        status.setText("읽는 중…");
-        new Thread(new Runnable() {
-            public void run() {
-                final Api.Snapshot s = Api.read(true, true, true, true);
-                ui.post(new Runnable() {
-                    public void run() {
-                        status.setText(s.diag);
-                        status.setTextColor(s.error == null ? ACCENT : 0xFFFF9E8C);
-                    }
-                });
-            }
-        }).start();
     }
 }
